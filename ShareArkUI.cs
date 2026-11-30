@@ -37,8 +37,8 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
             "自己完成音乐卡与分享卡签名并直塞协议端，不依赖协议端的签名地址配置",
             actions:
             [
-                new SuranUiKit.UiAction(probingBase ? "探测中…" : "探测基地址", RunProbeBase),
-                new SuranUiKit.UiAction(probingAll ? "列举中…" : "全部探测", RunProbeAll),
+                new SuranUiKit.UiAction(probingBase ? "探测中…" : "探测基地址", async () => { await RunProbeBase(); return ""; }),
+                new SuranUiKit.UiAction(probingAll ? "列举中…" : "全部探测", async () => { await RunProbeAll(); return ""; }),
             ],
             notice: report);
     }
