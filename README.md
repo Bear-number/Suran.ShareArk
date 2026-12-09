@@ -6,7 +6,7 @@
 
 - 站点探测：单个站点或全部站点探一遍可用性
 - 音乐：搜歌、发音乐卡片、取歌词与封面
-- 多源容灾：签名站失败时按洛苏、GD Studio、VKeys、酷我、OIAPI 的顺序补位
+- 多源容灾：签名站失败时按洛苏、GD Studio、VKeys、酷我、御坂、OIAPI 等免费源补位；天气、热榜、IP 查询也各有免费源兜底
 - 直链探活：播放地址不是音频就换源，换不到就用详情页链接
 - 通用分享卡：标题、描述、图标，可指定跳转链接
 - 链接元信息抓取
@@ -57,6 +57,14 @@
 | 容灾·启用 VKeys 接口 | `EnableVKeysMusic` | 免费、无需注册：网易云与 QQ 的搜索列表（QQ 给 songmid）。只补搜索，不给直链。 | `true` |
 | 容灾·VKeys 基地址 | `VKeysBaseUrl` | 默认 https://api.vkeys.cn；换镜像只改这里。 | `"https://api.vkeys.cn"` |
 | 容灾·启用酷我接口 | `EnableKuwoMusic` | 免费、无需注册：搜索、mp3 直链、歌词与封面。曲库比网易云外层直链全，详情与歌词都会用它补位。 | `true` |
+| 容灾·启用御坂API | `EnableYuBanApi` | 免费、无需注册：网易云点歌（歌名/歌手/封面/直链），放在音乐详情容灾链的最后。 | `true` |
+| 容灾·御坂API基地址 | `YuBanApiBaseUrl` | 默认 https://ecyapi.cn；换镜像只改这里。 | `"https://ecyapi.cn"` |
+| 容灾·启用鼬神API | `EnableYouShenApi` | 免费、无需注册：咪咕点歌（音乐详情）、天气（实况+三天预报）、IP 归属地。 | `true` |
+| 容灾·鼬神API基地址 | `YouShenApiBaseUrl` | 默认 https://ministe.top；换镜像只改这里。 | `"https://ministe.top"` |
+| 容灾·启用月下独酌API | `EnableYueXiaApi` | 免费、无需注册：酷我点歌（直链/封面/播放页）、墨迹天气。 | `true` |
+| 容灾·月下独酌API基地址 | `YueXiaApiBaseUrl` | 默认 https://api.sk89.cn；换镜像只改这里。 | `"https://api.sk89.cn"` |
+| 容灾·启用芒果API | `EnableMangoApi` | 免费、无需注册：抖音热搜、天气实况、IP 归属地。 | `true` |
+| 容灾·芒果API基地址 | `MangoApiBaseUrl` | 默认 https://mango.20250919.xyz；换镜像只改这里。 | `"https://mango.20250919.xyz"` |
 | 容灾·校验播放直链 | `VerifyMusicLink` | 发卡前探一下播放地址，不是音频就换成酷我/GD Studio 的直链，还拿不到就用详情页链接。 | `true` |
 | 开关·搜歌 | `EnableSearchMusic` | 关闭后 SearchMusic 不可用 | `true` |
 | 开关·发音乐/视频卡 | `EnableSendArkCard` | 关闭后 SendArkCard 不可用 | `true` |
