@@ -132,6 +132,38 @@ public class ShareArkConfig
     [Description("免费、无需注册：搜索、mp3 直链、歌词与封面。曲库比网易云外层直链全，详情与歌词都会用它补位。")]
     public bool EnableKuwoMusic { get; set; } = true;
 
+    [DisplayName("容灾·启用御坂API")]
+    [Description("免费、无需注册：网易云点歌（歌名/歌手/封面/直链），放在音乐详情容灾链的最后。")]
+    public bool EnableYuBanApi { get; set; } = true;
+
+    [DisplayName("容灾·御坂API基地址")]
+    [Description("默认 https://ecyapi.cn；换镜像只改这里。")]
+    public string YuBanApiBaseUrl { get; set; } = "https://ecyapi.cn";
+
+    [DisplayName("容灾·启用鼬神API")]
+    [Description("免费、无需注册：咪咕点歌（音乐详情）、天气（实况+三天预报）、IP 归属地。")]
+    public bool EnableYouShenApi { get; set; } = true;
+
+    [DisplayName("容灾·鼬神API基地址")]
+    [Description("默认 https://ministe.top；换镜像只改这里。")]
+    public string YouShenApiBaseUrl { get; set; } = "https://ministe.top";
+
+    [DisplayName("容灾·启用月下独酌API")]
+    [Description("免费、无需注册：酷我点歌（直链/封面/播放页）、墨迹天气。")]
+    public bool EnableYueXiaApi { get; set; } = true;
+
+    [DisplayName("容灾·月下独酌API基地址")]
+    [Description("默认 https://api.sk89.cn；换镜像只改这里。")]
+    public string YueXiaApiBaseUrl { get; set; } = "https://api.sk89.cn";
+
+    [DisplayName("容灾·启用芒果API")]
+    [Description("免费、无需注册：抖音热搜、天气实况、IP 归属地。")]
+    public bool EnableMangoApi { get; set; } = true;
+
+    [DisplayName("容灾·芒果API基地址")]
+    [Description("默认 https://mango.20250919.xyz；换镜像只改这里。")]
+    public string MangoApiBaseUrl { get; set; } = "https://mango.20250919.xyz";
+
     [DisplayName("容灾·校验播放直链")]
     [Description("发卡前探一下播放地址，不是音频就换成酷我/GD Studio 的直链，还拿不到就用详情页链接。")]
     public bool VerifyMusicLink { get; set; } = true;

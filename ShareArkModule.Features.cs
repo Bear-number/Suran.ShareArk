@@ -1236,7 +1236,17 @@ public partial class ShareArkModule
             };
             interactor.Poke(string.Join("\n", rep));
         }
-        catch (Exception ex) { interactor.Poke("查询失败：" + ex.Message); }
+        catch (Exception ex)
+        {
+            // 第三方接口没配/挂了：换芒果或鼬神的免费 IP 接口，仍拿不到才报原错误
+            string fallback = await IpFallbackAsync(ip);
+            if (fallback != null)
+            {
+                interactor.Poke(fallback + "\n（第三方接口不可用：" + ex.Message + "）");
+                return;
+            }
+            interactor.Poke("查询失败：" + ex.Message);
+        }
     }
 
     // ============================================================
@@ -2265,6 +2275,12 @@ public partial class ShareArkModule
                     return kuwo;
                 }
             }
+            // 友链免费源：御坂（网易云）→ 鼬神（咪咕）→ 月下独酌（酷我）
+            Dictionary<string, string> extra = await ExtraSongAsync(kuwoKeyword, "netease");
+            if (extra != null)
+            {
+                return extra;
+            }
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, "https://music.163.com/api/song/detail/?ids=[" + id + "]");
@@ -2294,7 +2310,7 @@ public partial class ShareArkModule
             catch (Exception detailError)
             {
                 logger.LogWarning("网易云详情失败（id {Id}）：{Msg}", id, detailError.Message);
-                throw new Exception("拿不到网易云歌曲详情（id " + id + "）：签名站、洛苏、GD Studio、官方详情都没拿到——"
+                throw new Exception("拿不到网易云歌曲详情（id " + id + "）：签名站、洛苏、GD Studio、酷我、友链免费源、官方详情都没拿到——"
                     + detailError.Message + "\n换个 id 或改用歌名搜索；接口被风控时过一会儿再试");
             }
             info["format"] = "netease";
@@ -2386,6 +2402,12 @@ public partial class ShareArkModule
                 logger.LogInformation("QQ音乐详情已用 VKeys 兜底（{Keyword}）", original);
                 return vkeys;
             }
+            // 友链免费源：御坂（网易云）→ 鼬神（咪咕）→ 月下独酌（酷我）
+            Dictionary<string, string> extra = await ExtraSongAsync(kuwoKeyword, "qq");
+            if (extra != null)
+            {
+                return extra;
+            }
             try
             {
                 string u = "https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid=" + id + "&platform=yqq&format=json&inCharset=utf8&outCharset=utf-8";
@@ -2420,7 +2442,7 @@ public partial class ShareArkModule
             catch (Exception detailError)
             {
                 logger.LogWarning("QQ音乐详情失败（{Id}）：{Msg}", id, detailError.Message);
-                throw new Exception("拿不到 QQ音乐歌曲详情（" + id + "）：签名站、洛苏、VKeys、官方详情都没拿到——"
+                throw new Exception("拿不到 QQ音乐歌曲详情（" + id + "）：签名站、洛苏、VKeys、友链免费源、官方详情都没拿到——"
                     + detailError.Message + "\n确认 songmid 是否正确，或改用歌名搜索");
             }
             info["url"] = jumpUrl;
@@ -2468,6 +2490,12 @@ public partial class ShareArkModule
                         logger.LogInformation("酷狗详情已用酷我兜底（{Keyword}）", kuwoKeyword);
                         return kuwo;
                     }
+                }
+                // 友链免费源：御坂（网易云）→ 鼬神（咪咕）→ 月下独酌（酷我）
+                Dictionary<string, string> extra = await ExtraSongAsync(kuwoKeyword, "kugou");
+                if (extra != null)
+                {
+                    return extra;
                 }
                 throw new Exception("拿不到酷狗歌曲详情（hash " + id + "）：" + detailError.Message
                     + "\n没有播放地址和封面就没法发音乐卡，确认 hash 或改用歌名搜索");

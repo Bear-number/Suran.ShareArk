@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Alife.Function.FunctionCaller;
+using Microsoft.Extensions.Logging;
 
 namespace Suran.ShareArk;
 
@@ -61,10 +62,28 @@ public partial class ShareArkModule
 
     async Task<string> DouyinHotAsync(int limit)
     {
-        // 这个端点是网页版榜单的原始 JSON，比 www.douyin.com 那套带签名的接口省事
-        string body = await GetStringAsync("https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/", "iesdouyin.com");
-        using JsonDocument doc = JsonDocument.Parse(body);
-        return ParseDouyinHot(doc.RootElement, limit);
+        try
+        {
+            // 这个端点是网页版榜单的原始 JSON，比 www.douyin.com 那套带签名的接口省事
+            string body = await GetStringAsync("https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/", "iesdouyin.com");
+            using JsonDocument doc = JsonDocument.Parse(body);
+            string text = ParseDouyinHot(doc.RootElement, limit);
+            if (text.Length > 0)
+            {
+                return text;
+            }
+            throw new Exception("官方抖音榜单没返回条目");
+        }
+        catch (Exception officialError)
+        {
+            logger.LogWarning("抖音官方热榜失败（{Msg}），改用免费源", officialError.Message);
+            string fallback = await MangoDouyinHotAsync(limit);
+            if (fallback != null)
+            {
+                return fallback;
+            }
+            throw;
+        }
     }
 
     static string ParseDouyinHot(JsonElement root, int limit)

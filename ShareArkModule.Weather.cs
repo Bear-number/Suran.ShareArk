@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Alife.Function.FunctionCaller;
+using Microsoft.Extensions.Logging;
 
 namespace Suran.ShareArk;
 
@@ -37,14 +38,31 @@ public partial class ShareArkModule
         }
 
         string url = "https://wttr.in/" + Uri.EscapeDataString(place) + "?format=j1&lang=zh";
-        string body = await GetStringAsync(url, "wttr.in");
-        using JsonDocument doc = JsonDocument.Parse(body);
-        WeatherReport report = ParseWeather(doc.RootElement, place);
+        WeatherReport report;
+        string shareUrl = url;
+        try
+        {
+            string body = await GetStringAsync(url, "wttr.in");
+            using JsonDocument doc = JsonDocument.Parse(body);
+            report = ParseWeather(doc.RootElement, place);
+        }
+        catch (Exception wttrError)
+        {
+            // wttr 挂了就换友链免费源（鼬神 → 芒果 → 月下独酌），都拿不到才把原错误抛出去
+            logger.LogWarning("wttr 查天气失败（{City}）：{Msg}", place, wttrError.Message);
+            (WeatherReport Report, string Url)? fallback = await WeatherFallbackAsync(place);
+            if (fallback == null)
+            {
+                throw;
+            }
+            report = fallback.Value.Report;
+            shareUrl = fallback.Value.Url;
+        }
         interactor.Poke(report.Text);
 
         if (targetId != null)
         {
-            await SendShareCardCoreAsync(url, report.CardTitle, report.CardDesc, report.Preview,
+            await SendShareCardCoreAsync(shareUrl, report.CardTitle, report.CardDesc, report.Preview,
                 "[天气]" + report.CardTitle, targetId, type, allowBili: true);
         }
     }
