@@ -213,7 +213,7 @@ public class ShareArkConfig
 
 [Module("QQ分享卡片",
     "自己完成音乐卡与通用分享卡签名并直塞协议端，不依赖协议端的签名地址配置",
-    defaultCategory: "苏染的工具/媒体与分享",
+    defaultCategory: "苏染的工具/QQ与扩展",
     EditorUI = typeof(ShareArkUI))]
 public partial class ShareArkModule(
     XmlFunctionCaller functionCaller,
