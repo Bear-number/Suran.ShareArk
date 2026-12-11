@@ -865,7 +865,13 @@ public partial class ShareArkModule
             }
             catch (Exception requestError)
             {
-                throw new Exception("连不上：" + requestError.Message);
+                if (attempt == 0 && IsTransientTransportError(requestError))
+                {
+                    logger.LogWarning("分享卡节点 {Node} 传输层失败，马上重试一次：{Msg}", node.Name, ErrorChain(requestError));
+                    await Task.Delay(300);
+                    continue;
+                }
+                throw new Exception("连不上：" + ErrorChain(requestError), requestError);
             }
             string body;
             using (response)
@@ -2624,7 +2630,14 @@ public partial class ShareArkModule
             }
             catch (Exception requestError)
             {
-                throw new Exception("连不上：" + requestError.Message);
+                // TLS 握手失败/连接重置这类抖动，立刻补一次再说；还不行才判这个节点失败
+                if (attempt == 0 && IsTransientTransportError(requestError))
+                {
+                    logger.LogWarning("音乐卡节点 {Node} 传输层失败，马上重试一次：{Msg}", node.Name, ErrorChain(requestError));
+                    await Task.Delay(300);
+                    continue;
+                }
+                throw new Exception("连不上：" + ErrorChain(requestError), requestError);
             }
             using JsonDocument doc = JsonDocument.Parse(body);
             if (Ok(doc.RootElement))
@@ -2670,7 +2683,7 @@ public partial class ShareArkModule
         }
         catch (Exception requestError)
         {
-            throw new Exception("连不上：" + requestError.Message);
+            throw new Exception("连不上：" + ErrorChain(requestError), requestError);
         }
         using JsonDocument doc = JsonDocument.Parse(body);
         JsonElement root = doc.RootElement;

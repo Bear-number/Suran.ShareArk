@@ -907,6 +907,36 @@ public partial class ShareArkModule(
         string one = (message ?? "").Replace('\r', ' ').Replace('\n', ' ').Trim();
         return one.Length <= max ? one : one[..max] + "…";
     }
+    // 传输层抖动（TLS 握手失败、连接被重置、超时）值得马上补一次；HTTP 状态码错误不重试
+    static bool IsTransientTransportError(Exception error)
+    {
+        for (Exception e = error; e != null; e = e.InnerException)
+        {
+            if (e is TimeoutException
+                or System.IO.IOException
+                or System.Net.Sockets.SocketException
+                or System.Security.Authentication.AuthenticationException
+                or TaskCanceledException)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    // 把 InnerException 链拍平成一行，日志里才看得到真正的握手/证书原因
+    static string ErrorChain(Exception error)
+    {
+        List<string> parts = new();
+        for (Exception e = error; e != null; e = e.InnerException)
+        {
+            string text = (e.Message ?? "").Trim();
+            if (text.Length > 0 && (parts.Count == 0 || parts[^1] != text))
+            {
+                parts.Add(text);
+            }
+        }
+        return string.Join(" ← ", parts);
+    }
     static string NodeKey(string url) => MaskKey(url);
     // 候选可以是后缀也可以是完整地址（自动发现的文档链接可能带全路径）
     static string JoinUrl(string b, string c) => c.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? c : b + "/" + c;
