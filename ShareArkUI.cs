@@ -4,6 +4,7 @@ using Alife.Framework;
 using AntDesign;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Suran.ShareArk;
 
@@ -23,6 +24,8 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
     bool probingBase;
     bool probingAll;
     string report;
+    bool promptPreview;
+    string promptNote = "";
 
     protected override void BuildRenderTree(RenderTreeBuilder b)
     {
@@ -40,7 +43,101 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
                 new SuranUiKit.UiAction(probingBase ? "探测中…" : "探测基地址", async () => { await RunProbeBase(); return ""; }),
                 new SuranUiKit.UiAction(probingAll ? "列举中…" : "全部探测", async () => { await RunProbeAll(); return ""; }),
             ],
-            notice: report);
+            notice: report,
+            rowTail: BuildPromptRowTail);
+    }
+
+    /// <summary>主提示词字段下面挂四个按钮：填入默认模板、恢复默认提示词、查看提示词、重新注入。</summary>
+    void BuildPromptRowTail(RenderTreeBuilder b, int seq, string fieldName)
+    {
+        if (fieldName != nameof(ShareArkConfig.MainPrompt))
+            return;
+
+        int k = seq;
+        string current = (Configuration.MainPrompt ?? "").Trim().Length > 0
+            ? Configuration.MainPrompt
+            : ShareArkModule.DefaultMainPrompt;
+
+        b.OpenElement(k++, "div");
+        b.AddAttribute(k++, "style", "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;");
+
+        b.OpenElement(k++, "button");
+        b.AddAttribute(k++, "type", "button");
+        b.AddAttribute(k++, "class", "br-button br-small br-ghost");
+        b.AddAttribute(k++, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, _ =>
+        {
+            Configuration.MainPrompt = ShareArkModule.DefaultMainPrompt;
+            promptNote = "已填入默认模板，点「重新注入」生效。";
+            StateHasChanged();
+        }));
+        b.AddContent(k++, "填入默认模板");
+        b.CloseElement();
+
+        b.OpenElement(k++, "button");
+        b.AddAttribute(k++, "type", "button");
+        b.AddAttribute(k++, "class", "br-button br-small br-ghost");
+        b.AddAttribute(k++, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, _ =>
+        {
+            Configuration.MainPrompt = "";
+            promptNote = "已恢复默认提示词，点「重新注入」生效。";
+            StateHasChanged();
+        }));
+        b.AddContent(k++, "恢复默认提示词");
+        b.CloseElement();
+
+        b.OpenElement(k++, "button");
+        b.AddAttribute(k++, "type", "button");
+        b.AddAttribute(k++, "class", "br-button br-small br-ghost");
+        b.AddAttribute(k++, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, _ =>
+        {
+            promptPreview = !promptPreview;
+            StateHasChanged();
+        }));
+        b.AddContent(k++, promptPreview ? "收起提示词" : "查看提示词");
+        b.CloseElement();
+
+        b.OpenElement(k++, "button");
+        b.AddAttribute(k++, "type", "button");
+        b.AddAttribute(k++, "class", "br-button br-small br-ghost");
+        b.AddAttribute(k++, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, _ =>
+        {
+            ShareArkModule module = Module;
+            if (module == null)
+                promptNote = "模块还没激活，激活角色后再注入";
+            else
+            {
+                module.ReinjectPrompt(Configuration.MainPrompt);
+                promptNote = "已按编辑框里的内容重新注入；要让下次启动也生效，点「保存并生效」。";
+            }
+            StateHasChanged();
+        }));
+        b.AddContent(k++, "重新注入");
+        b.CloseElement();
+
+        b.CloseElement();   // 按钮行
+
+        if (promptPreview)
+        {
+            b.OpenElement(k++, "pre");
+            b.AddAttribute(k++, "class", "br-textarea");
+            b.AddAttribute(k++, "style", "white-space:pre-wrap;overflow:auto;max-height:340px;margin:8px 0 0;");
+            b.AddContent(k++, current);
+            b.CloseElement();
+            b.OpenElement(k++, "p");
+            b.AddAttribute(k++, "class", "br-note");
+            b.AddContent(k++, (Configuration.MainPrompt ?? "").Trim().Length > 0
+                ? "上面是编辑框里的提示词，会整份注入系统提示词。"
+                : "还没自定义，上面就是内置模板；点「填入默认模板」可以改进编辑框再调。");
+            b.CloseElement();
+        }
+
+        if (promptNote.Length > 0)
+        {
+            b.OpenElement(k++, "p");
+            b.AddAttribute(k++, "class", "br-note");
+            b.AddContent(k++, promptNote);
+            b.CloseElement();
+        }
     }
 
     /// <summary>没填任何接口地址就探测，只会得到一堆"连不上"，先挡住</summary>

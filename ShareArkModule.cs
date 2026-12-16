@@ -27,6 +27,12 @@ public class ShareArkConfig
 {
     /// <summary>界面主题：pink = 粉色（默认），dark = 黑夜。</summary>
     public string UiTheme { get; set; } = "pink";
+
+    [DisplayName("提示词·主 LLM 提示词")]
+    [Description("注入系统提示词，告诉模型什么时候用、常用走哪个工具。留空用内置默认模板")]
+    [UiTextArea]
+    public string MainPrompt { get; set; } = "";
+
     [DisplayName("运行·功能文档常驻")]
     [Description("开：功能说明常驻系统提示词，模型随时看得到工具；关：隐式加载省 token，模型先输出入口标签再读文档。发卡片/解析链接多是用户明确要求时用，默认关")]
     public bool DocumentAlwaysResident { get; set; } = false;
@@ -222,6 +228,21 @@ public partial class ShareArkModule(
 ) : ChatBehaviour, IConfigurable<ShareArkConfig>
 {
     public ShareArkConfig Configuration { get; set; } = null!;
+
+    /// <summary>注入主 LLM 提示词的常用功能指引：只写常用出口，完整文档等模型输出入口标签再展开。</summary>
+    public static readonly string DefaultMainPrompt = """
+        ## QQ 分享卡片
+
+        要发歌、发视频、甩链接要卡片，或查豆瓣、热榜、天气、快递、IP 时用这里的工具；拿不准签名就输出 `<ShareArkModule/>` 看完整文档再调。
+
+        - 搜歌拿 ID → `SearchMusic keyword="歌名" platform="163/qq/kugou"`（默认 163），再 `SendArkCard platform="163/qq/kugou" id="歌曲ID" targetId=群号 type="group/private"` 发卡
+        - B站视频发卡 → `SendArkCard platform="bilibili" id="BV号" targetId=群号`；B站主页/专栏/番剧，以及抖音/快手/小红书/微博/YouTube 等平台的链接 → `SendPlatformCard url="链接" targetId=群号`；任意网页做分享卡 → `SendShareCard url="链接" targetId=群号`
+        - B站链接解析、播放直链、b23 短链、专栏、番剧、直播间 → `BiliParse url="链接" action="detail/play/id"`；UP 主更新 → `BiliUpdates uid=mid`；第三方接口的 B站扫码登录 → `BiliQrLogin action="generate/poll"`（二维码链接只发用户本人）；Cookie 管理 → `BiliCookie`、`BiliCookieRefresh`
+        - 豆瓣影视图书 → `ArkDouban query="名字或链接" kind="movie/tv/book/music"`；热榜 → `ArkHotList platform="douyin/baidu/bili"`；天气 → `ArkWeather city="城市"`；快递 → `ArkExpress number="单号"`；IP 归属 → `IpLookup ip="地址"`
+        - 免 key 接口：歌词 → `ArkLyric song="歌名" artist="歌手"`；封面与试听 → `ArkCover keyword="关键词"`；网页素材 → `ArkLinkMeta url="链接"`
+        - 发卡都要 `targetId`（群号或 QQ 号），`type` 不填默认群；工具回的是逐行文本，挑要的说，别照抄长链接；查不到或发失败照实说。
+        - 换第三方接口后先 `ProbeBase` 探测通不通，`ProbeAll` 列出基地址下的全部接口。
+        """;
 
     /// <summary>
     /// 协议端连接信息。
@@ -1112,17 +1133,36 @@ public partial class ShareArkModule(
             Explanation = "搜歌用 SearchMusic，发卡用 SendArkCard / SendShareCard；B站系列：BiliParse 解析链接（**播放直链、b23短链、专栏/番剧/直播间只有这里有**）、BiliUpdates 查UP主更新、BiliQrLogin 扫码登录（**这是本插件第三方接口的凭据池，不是你本机的B站账号**）、BiliCookieRefresh 刷新登录态、BiliCookie 管理登录Cookie；IpLookup 查IP归属。这些都要已配置第三方基地址和ApiKey。"
                 + "SendPlatformCard 给一个链接就按平台抓标题封面发卡（B站/抖音/快手/西瓜/腾讯视频/爱奇艺/优酷/YouTube/TikTok/小红书/微博/知乎/微信/Twitter/Instagram/Steam/GitHub 及任意网页）；"
                 + "ArkDouban 查豆瓣影视图书、ArkHotList 看热榜（抖音/百度/B站）、ArkWeather 查天气、ArkExpress 查快递。"
-                + "搜索B站视频、查视频详情、查UP主资料、看热门榜，一律用 Suran.Bili 插件的 BiliSearch / BiliVideo / BiliUser / BiliHot（走本机 cookie，结果与你在B站看到的一致，也没有第三方限额）；本插件不再提供这些，只留发卡片和上面那些 Suran.Bili 没有的能力。"
                 + "ProbeBase 探测三个签名/搜索接口通不通，ProbeAll 列出基地址下发现的所有接口。"
                 + "另一批不要 key、不要配置的走公开接口：ArkLyric 取歌词（LRCLIB 与网易云官方）、ArkCover 找封面与试听（iTunes）、ArkLinkMeta 自己抓页面 meta 出卡片素材、ArkFreeProbe 体检这些源。"
                 + "发卡片前的素材可以先用它们备着，但签名与发送仍走第三方签名服务。"
                 + "容灾顺序：主站 → 配置里的备用签名基地址 → OIAPI 公共音乐卡签名（仅音乐卡）；任一节点失败只冷却它自己并立刻换下一个。"
                 + "所有签名节点都失败时，音乐卡仍回退 OneBot 标准音乐段，分享卡仍回退图文/纯文本，B站系列仍回退官方接口——这些兜底没有删。"
         };
+        // 常驻：整份文档进系统提示词；否则只登记隐式入口，模型输出 <ShareArkModule/> 时才给完整文档
+        bool resident = Configuration?.DocumentAlwaysResident ?? false;
         functionCaller.RegisterHandler(handler,
-            (Configuration?.DocumentAlwaysResident ?? false) ? DocumentMode.Explicit : DocumentMode.Implicit,
+            resident ? DocumentMode.Explicit : DocumentMode.Implicit,
             cancellationToken: DestroyCancellationToken);
+        InjectCommonPrompt();
         return Task.CompletedTask;
+    }
+
+    /// <summary>把常用功能指引注入主 LLM 系统提示词（设置里的模板优先，留空用内置默认）。</summary>
+    void InjectCommonPrompt() => ReinjectPrompt(Configuration?.MainPrompt);
+
+    /// <summary>设置页「重新注入」用：按传入的模板立即重注，不必先保存配置。</summary>
+    internal void ReinjectPrompt(string prompt)
+    {
+        try
+        {
+            string custom = (prompt ?? "").Trim();
+            interactor.Prompt(custom.Length > 0 ? custom : DefaultMainPrompt);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "【ShareArk】注入常用功能提示词失败");
+        }
     }
 
     protected override async Task OnDestroy()
