@@ -66,7 +66,7 @@ public partial class ShareArkModule
         }
 
         DoubanSubject subject = await DoubanSubjectAsync(id, subjectKind);
-        interactor.Poke(subject.Describe());
+        Say(subject.Describe());
 
         if (targetId != null)
         {

@@ -58,7 +58,7 @@ public partial class ShareArkModule
             report = fallback.Value.Report;
             shareUrl = fallback.Value.Url;
         }
-        interactor.Poke(report.Text);
+        Say(report.Text);
 
         if (targetId != null)
         {

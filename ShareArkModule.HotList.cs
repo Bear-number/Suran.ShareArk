@@ -57,7 +57,7 @@ public partial class ShareArkModule
         {
             throw new Exception("platform 只有 douyin / baidu / bili / all 四个选项");
         }
-        interactor.Poke(string.Join("\n\n", blocks.Where(b => b.Length > 0)));
+        Say(string.Join("\n\n", blocks.Where(b => b.Length > 0)));
     }
 
     async Task<string> DouyinHotAsync(int limit)

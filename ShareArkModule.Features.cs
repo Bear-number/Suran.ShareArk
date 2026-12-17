@@ -28,8 +28,8 @@ public partial class ShareArkModule
     public async Task ProbeBase()
     {
         if (Gate(Configuration.EnableProbeBase, "探测接口")) return;
-        try { interactor.Poke(await ProbeBaseReportAsync()); }
-        catch (Exception ex) { interactor.Poke("探测失败：" + ex.Message); }
+        try { Say(await ProbeBaseReportAsync()); }
+        catch (Exception ex) { Say("探测失败：" + ex.Message); }
     }
 
     // 探测三个接口，返回报告文本（UI 按钮与 AI 函数共用）
@@ -290,8 +290,8 @@ public partial class ShareArkModule
     public async Task ProbeAll()
     {
         if (Gate(Configuration.EnableProbeAll, "列出全部接口")) return;
-        try { interactor.Poke(await ProbeAllReportAsync()); }
-        catch (Exception ex) { interactor.Poke("列举失败：" + ex.Message); }
+        try { Say(await ProbeAllReportAsync()); }
+        catch (Exception ex) { Say("列举失败：" + ex.Message); }
     }
 
     // 列出基地址下发现的全部接口，返回报告文本（UI 按钮与 AI 函数共用）
@@ -398,7 +398,7 @@ public partial class ShareArkModule
                 n++;
             }
             if (lines.Count == 0) lines.Add("没搜到");
-            interactor.Poke(string.Join("\n", lines));
+            Say(string.Join("\n", lines));
         }
         catch (Exception thirdPartyError)
         {
@@ -406,12 +406,12 @@ public partial class ShareArkModule
             string publicLines = await PublicMusicSearchLinesAsync(pf, keyword);
             if (publicLines != null)
             {
-                interactor.Poke("ℹ️ 第三方接口不可用（" + thirdPartyError.Message + "），已用公共音乐接口。\n" + publicLines);
+                Say("ℹ️ 第三方接口不可用（" + thirdPartyError.Message + "），已用公共音乐接口。\n" + publicLines);
                 return;
             }
             if (Configuration.EnableOfficialFallback == false)
             {
-                interactor.Poke("搜索失败：" + thirdPartyError.Message);
+                Say("搜索失败：" + thirdPartyError.Message);
                 return;
             }
             try
@@ -419,11 +419,11 @@ public partial class ShareArkModule
                 List<(string Id, string Name, string Singer)> results = await OfficialSearchAsync(pf, keyword);
                 List<string> lines = results.Select(r => r.Id + " | " + r.Name + (r.Singer.Length > 0 ? " - " + r.Singer : "")).ToList();
                 if (lines.Count == 0) lines.Add("没搜到");
-                interactor.Poke("ℹ️ 第三方与公共音乐接口都不可用，已切换官方接口。\n" + string.Join("\n", lines));
+                Say("ℹ️ 第三方与公共音乐接口都不可用，已切换官方接口。\n" + string.Join("\n", lines));
             }
             catch (Exception officialError)
             {
-                interactor.Poke("❌ 搜索：第三方（" + thirdPartyError.Message + "）；官方容灾（" + officialError.Message + "）");
+                Say("❌ 搜索：第三方（" + thirdPartyError.Message + "）；官方容灾（" + officialError.Message + "）");
             }
         }
     }
@@ -631,7 +631,7 @@ public partial class ShareArkModule
             if (sent.Success)
             {
                 logger.LogInformation("卡片已发出");
-                interactor.Poke("卡片已发出");
+                Say("卡片已发出");
                 return;
             }
             thirdPartyError = sent.Message;
@@ -644,7 +644,7 @@ public partial class ShareArkModule
         if (Configuration.EnableOfficialFallback == false)
         {
             logger.LogWarning("发卡片失败：" + thirdPartyError);
-            interactor.Poke("❌ 发卡片失败：" + Brief(thirdPartyError));
+            Say("❌ 发卡片失败：" + Brief(thirdPartyError));
             return;
         }
         // 签名成功但协议端不吃 json 卡片时，退到 OneBot 标准音乐段
@@ -657,15 +657,15 @@ public partial class ShareArkModule
             if (official.Success)
             {
                 logger.LogInformation("卡片已发出（OneBot 音乐段兜底；json 卡片失败：{Third}）", Brief(thirdPartyError, 300));
-                interactor.Poke("卡片已发出（官方音乐段）");
+                Say("卡片已发出（官方音乐段）");
                 return;
             }
-            interactor.Poke("❌ 发卡片失败：json 卡片（" + Brief(thirdPartyError) + "）；官方音乐段（" + Brief(official.Message) + "）");
+            Say("❌ 发卡片失败：json 卡片（" + Brief(thirdPartyError) + "）；官方音乐段（" + Brief(official.Message) + "）");
         }
         catch (Exception officialError)
         {
             logger.LogWarning("发卡片失败：第三方 {Third}；官方容灾 {Official}", thirdPartyError, officialError.Message);
-            interactor.Poke("❌ 发卡片：第三方（" + Brief(thirdPartyError) + "）；官方容灾（" + Brief(officialError.Message) + "）");
+            Say("❌ 发卡片：第三方（" + Brief(thirdPartyError) + "）；官方容灾（" + Brief(officialError.Message) + "）");
         }
     }
 
@@ -727,7 +727,7 @@ public partial class ShareArkModule
             if (sent.Success)
             {
                 logger.LogInformation("分享卡已发出");
-                interactor.Poke("卡片已发出");
+                Say("卡片已发出");
             }
             else if (sent.Definite && Configuration.EnableOfficialFallback)
             {
@@ -737,19 +737,19 @@ public partial class ShareArkModule
                 if (plain.Success)
                 {
                     logger.LogInformation("分享卡已退成标题+链接文本发出");
-                    interactor.Poke("卡片被协议端拒收（" + Brief(sent.Message) + "），已退成「标题 + 链接」文本发出");
+                    Say("卡片被协议端拒收（" + Brief(sent.Message) + "），已退成「标题 + 链接」文本发出");
                     return;
                 }
-                interactor.Poke("❌ 分享卡没发出去：" + Brief(sent.Message) + "；文本兜底（" + Brief(plain.Message) + "）");
+                Say("❌ 分享卡没发出去：" + Brief(sent.Message) + "；文本兜底（" + Brief(plain.Message) + "）");
             }
             else if (sent.Definite == false)
             {
                 // 超时/断连：卡片可能已经送达，补发文本会让对方收到两条，这里只报状态
-                interactor.Poke("❌ 分享卡发送超时或断连（" + Brief(sent.Message) + "），消息可能已发出，请先确认再重试");
+                Say("❌ 分享卡发送超时或断连（" + Brief(sent.Message) + "），消息可能已发出，请先确认再重试");
             }
             else
             {
-                interactor.Poke("❌ 分享卡没发出去：" + Brief(sent.Message));
+                Say("❌ 分享卡没发出去：" + Brief(sent.Message));
             }
         }
         catch (Exception ex)
@@ -766,16 +766,16 @@ public partial class ShareArkModule
                 if (plain.Success)
                 {
                     logger.LogInformation("分享卡已发出（签名不可用，退成标题+链接文本）");
-                    interactor.Poke("卡片签名不可用，已退成「标题 + 链接」文本发出");
+                    Say("卡片签名不可用，已退成「标题 + 链接」文本发出");
                     return;
                 }
-                interactor.Poke("❌ 分享卡没发成：签名（" + Brief(ex.Message) + "）；文本兜底（" + Brief(plain.Message) + "）");
+                Say("❌ 分享卡没发成：签名（" + Brief(ex.Message) + "）；文本兜底（" + Brief(plain.Message) + "）");
                 return;
             }
 
             // B站链接被挡、网络抓取失败这类，不该假装发出去
             string hint = signProblem ? "。这次没发成卡片，退一步直接把链接当普通文本发出去" : "";
-            interactor.Poke("发分享卡失败：" + Brief(ex.Message) + hint);
+            Say("发分享卡失败：" + Brief(ex.Message) + hint);
         }
     }
 
@@ -1034,12 +1034,12 @@ public partial class ShareArkModule
     bool Gate(bool enabled, string name)
     {
         if (enabled) return false;
-        interactor.Poke(name + "功能已在插件配置中关闭");
+        Say(name + "功能已在插件配置中关闭");
         return true;
     }
 
     [XmlFunction(FunctionMode.OneShot)]
-    [Description("解析B站链接（视频/b23.tv短链/专栏/番剧/直播间），返回类型、ID、标题、UP主等详情；action=play 额外返回视频播放直链——**取播放直链、解析短链/专栏/番剧/直播间只能用这个，Suran.Bili 没有这些能力**。只想要视频统计和分P列表的，用 Suran.Bili 的 BiliVideo")]
+    [Description("解析B站链接（视频/b23.tv短链/专栏/番剧/直播间），返回类型、ID、标题、UP主等详情；action=play 额外返回视频播放直链，短链、专栏、番剧、直播间的解析也只有这里支持")]
     public async Task BiliParse(
         [Description("B站链接")] string url,
         [Description("id=仅类型和ID；detail=详情（默认）；play=额外返回播放直链")] string action = null,
@@ -1048,7 +1048,7 @@ public partial class ShareArkModule
         if (Gate(Configuration.EnableBiliParse, "B站链接解析")) return;
         try
         {
-            interactor.Poke(await BiliParseThirdPartyAsync(url, action, qn));
+            Say(await BiliParseThirdPartyAsync(url, action, qn));
         }
         catch (Exception thirdPartyError)
         {
@@ -1091,21 +1091,113 @@ public partial class ShareArkModule
 
 
     [XmlFunction(FunctionMode.OneShot)]
-    [Description("查询B站UP主最新动态/视频/专栏更新，可翻页；视频更新带BV号，可直接拿去发卡片")]
+    [Description("查询B站UP主最新动态/视频/专栏更新，可翻页；视频更新带BV号，可直接拿去发卡片。优先走B站官方接口，第三方上游异常时自动切到第三方补充")]
     public async Task BiliUpdates(
         [Description("UP主mid")] long uid,
-        [Description("类型过滤：all=全部（默认）/video=仅视频/article=仅专栏")] string type = null,
-        [Description("翻页游标，填上一次结果里的 next_offset")] string offset = null)
+        [Description("类型过滤：all=全部（默认）/video=仅视频/article=仅专栏，仅第三方补充时生效")] string type = null,
+        [Description("翻页游标，填上一次结果里的 next_offset，仅第三方补充时生效")] string offset = null)
     {
         if (Gate(Configuration.EnableBiliUpdates, "UP主更新查询")) return;
         try
         {
-            interactor.Poke(await BiliUpdatesThirdPartyAsync(uid, type, offset));
+            Say(await OfficialBiliUpdatesAsync(uid));
         }
-        catch (Exception thirdPartyError)
+        catch (Exception officialError)
         {
-            await FallbackOrReportAsync("更新查询", thirdPartyError, () => OfficialBiliUpdatesAsync(uid));
+            try
+            {
+                Say(await BiliUpdatesThirdPartyAsync(uid, type, offset));
+            }
+            catch (Exception thirdPartyError)
+            {
+                Say("❌ 更新查询失败：官方（" + officialError.Message + "）；第三方（" + thirdPartyError.Message + "）");
+            }
         }
+    }
+
+    [XmlFunction(FunctionMode.OneShot)]
+    [Description("B站热门与推荐：action=popular 热门视频榜（默认，可翻页）/index 首页个性化推荐（自动带上本机登录态）/related 指定视频的相关推荐（需 bvid）；返回标题、UP主、播放量、BV号")]
+    public async Task BiliHot(
+        [Description("popular=热门榜（默认）/index=首页推荐/related=相关推荐")] string action = "popular",
+        [Description("action=related 时必填，视频BV号")] string bvid = null,
+        [Description("action=popular 时可选，页码，默认1，每页20")] int page = 1)
+    {
+        if (Gate(Configuration.EnableBiliHot, "B站热门推荐")) return;
+        string kind = (action ?? "popular").Trim().ToLowerInvariant();
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+        JsonElement d = await ApiCall("bili-hot-recommend",
+            ("action", kind),
+            ("bvid", bvid),
+            ("pn", kind == "popular" ? Math.Max(1, page).ToString(CultureInfo.InvariantCulture) : null),
+            ("cookie", kind == "index" && auth.IsLoaded ? auth.Header : null));
+        List<string> rep = new();
+        if (d.TryGetProperty("items", out JsonElement items) && items.ValueKind == JsonValueKind.Array)
+        {
+            int index = 0;
+            foreach (JsonElement item in items.EnumerateArray())
+            {
+                index++;
+                string ranking = S(item, "ranking");
+                string prefix = ranking.Length > 0 && ranking != "0" ? ranking + ". " : index + ". ";
+                string line = prefix + S(item, "title");
+                if (item.TryGetProperty("owner", out JsonElement owner) && owner.ValueKind == JsonValueKind.Object)
+                {
+                    line += " — " + S(owner, "name");
+                }
+                string viewText = S(item, "view_text");
+                if (viewText.Length > 0)
+                {
+                    line += "，播放 " + viewText;
+                }
+                if (S(item, "bvid").Length > 0)
+                {
+                    line += "（" + S(item, "bvid") + "）";
+                }
+                rep.Add(line);
+            }
+        }
+        if (rep.Count == 0)
+        {
+            rep.Add("没有拿到条目");
+        }
+        if (d.TryGetProperty("has_more", out JsonElement more) && more.ValueKind == JsonValueKind.True)
+        {
+            rep.Add("还有下一页，page=" + (Math.Max(1, page) + 1).ToString(CultureInfo.InvariantCulture));
+        }
+        Say(string.Join("\n", rep));
+    }
+
+    [XmlFunction(FunctionMode.OneShot)]
+    [Description("查询B站用户基本信息：昵称、性别、等级、粉丝数、关注数、获赞数、投稿数、签名、认证、直播间；提供登录态时用登录态请求")]
+    public async Task BiliUserInfo([Description("用户mid")] long uid)
+    {
+        if (Gate(Configuration.EnableBiliUserInfo, "B站用户信息")) return;
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+        JsonElement d = await ApiCall("bili-user-info", ("uid", uid.ToString(CultureInfo.InvariantCulture)), ("cookie", auth.IsLoaded ? auth.Header : null));
+        List<string> rep = new()
+        {
+            S(d, "name") + "（UID " + S(d, "mid") + "，" + S(d, "sex") + "，Lv" + S(d, "level") + "）",
+            "粉丝 " + S(d, "fans_text") + "，关注 " + S(d, "following_text") + "，获赞 " + S(d, "likes_text"),
+            "投稿 " + S(d, "archive_count") + " 个视频 / " + S(d, "article_count") + " 篇专栏",
+        };
+        if (S(d, "vip_label").Length > 0)
+        {
+            rep.Add("会员：" + S(d, "vip_label"));
+        }
+        if (d.TryGetProperty("official", out JsonElement official) && official.ValueKind == JsonValueKind.Object && S(official, "title").Length > 0)
+        {
+            rep.Add("认证：" + S(official, "title"));
+        }
+        if (S(d, "sign").Length > 0)
+        {
+            rep.Add("签名：" + S(d, "sign"));
+        }
+        if (d.TryGetProperty("live_room", out JsonElement live) && live.ValueKind == JsonValueKind.Object && S(live, "title").Length > 0)
+        {
+            rep.Add("直播间：" + S(live, "title") + "\n" + S(live, "url"));
+        }
+        rep.Add("主页：https://space.bilibili.com/" + S(d, "mid"));
+        Say(string.Join("\n", rep));
     }
 
     async Task<string> BiliUpdatesThirdPartyAsync(long uid, string type, string offset)
@@ -1127,15 +1219,27 @@ public partial class ShareArkModule
 
 
     [XmlFunction(FunctionMode.OneShot)]
-    [Description("【第三方接口的凭据，不是你的B站账号】扫码登录后拿到 cookie_id，供 ShareArk 的第三方接口调用使用。要登录本机B站账号（收藏/历史/动态等）请用 Suran.Bili 的 BiliLogin。action=generate 申请二维码（把二维码链接只发给用户本人），action=poll 用 qrcode_key 查状态")]
+    [Description("扫码登录B站，成功后把原始 Cookie 与 refresh_token 写入本机 cookies.json（Storage/ShareArk），本插件官方接口与第三方容灾共用这份登录态。action=generate 申请二维码（把二维码链接只发给用户本人），action=poll 用 qrcode_key 查状态并落盘")]
     public async Task BiliQrLogin(
         [Description("generate=申请二维码 / poll=轮询登录状态")] string action,
         [Description("action=poll时填 generate 返回的 qrcode_key")] string qrcodeKey = null)
     {
         if (Gate(Configuration.EnableBiliQrLogin, "B站扫码登录")) return;
+        if ((action ?? "").Trim().ToLowerInvariant() == "poll")
+        {
+            try
+            {
+                Say(await PollQrLoginAsync(qrcodeKey));
+            }
+            catch (Exception pollError)
+            {
+                Say("扫码校验失败：" + pollError.Message);
+            }
+            return;
+        }
         try
         {
-            interactor.Poke(await BiliQrLoginThirdPartyAsync(action, qrcodeKey));
+            Say(await BiliQrLoginThirdPartyAsync(action));
         }
         catch (Exception thirdPartyError)
         {
@@ -1143,85 +1247,241 @@ public partial class ShareArkModule
         }
     }
 
-    async Task<string> BiliQrLoginThirdPartyAsync(string action, string qrcodeKey)
+    async Task<string> BiliQrLoginThirdPartyAsync(string action)
     {
-        var d = await ApiCall("bili-qrcode-login", ("action", action), ("qrcode_key", qrcodeKey));
-        if (action == "generate")
-            return "qrcode_key " + S(d, "qrcode_key") + "\n二维码链接（180秒内有效，打开后扫码）：\n" + S(d, "qrcode_url") + "\n扫完后用 action=poll、qrcode_key 查结果";
-        string status = S(d, "status");
-        string msg = S(d, "message").Length > 0 ? S(d, "message") : status;
-        if (status == "success")
-            msg += "\ncookie_id " + S(d, "cookie_id") + "，用户 " + S(d, "uname") + "，有效期至 " + S(d, "expire_at");
-        return msg;
+        var d = await ApiCall("bili-qrcode-login", ("action", action));
+        return "qrcode_key " + S(d, "qrcode_key")
+            + "\n二维码链接（180秒内有效，打开后扫码）：\n" + S(d, "qrcode_url")
+            + "\n扫完后用 action=poll、qrcode_key 查结果";
     }
 
-    [XmlFunction(FunctionMode.OneShot)]
-    [Description("【第三方接口的凭据，不是你的B站账号】刷新或检查第三方接口保存的B站Cookie，延长有效期；action=check 仅检查是否需要刷新，refresh=执行刷新（默认）。本机B站登录态的问题请用 Suran.Bili 的 BiliEnv/BiliLogin")]
-    public async Task BiliCookieRefresh(
-        [Description("Cookie唯一标识ID")] string cookieId,
-        [Description("check=仅检查 / refresh=执行刷新（默认）")] string action = null)
+    /// <summary>设置页扫码登录用：只取待编码链接与轮询 key，不往对话里发。</summary>
+    public async Task<(string Url, string Key)> CreateQrLoginAsync()
     {
-        if (Gate(Configuration.EnableBiliCookieRefresh, "Cookie刷新")) return;
+        JsonElement d = await ApiCall("bili-qrcode-login", ("action", "generate"));
+        string url = S(d, "qrcode_url");
+        string key = S(d, "qrcode_key");
+        if (url.Length == 0 || key.Length == 0)
+        {
+            throw new Exception("扫码接口没给登录链接或 qrcode_key");
+        }
+        return (url, key);
+    }
+
+    /// <summary>
+    /// 扫码登录：官方轮询才能拿到 Set-Cookie 与 refresh_token，直接写本机 cookies.json；
+    /// 第三方只做一次登录态校验，不再保存 Cookie 映射。
+    /// </summary>
+    public async Task<string> PollQrLoginAsync(string qrcodeKey)
+    {
+        string key = (qrcodeKey ?? "").Trim();
+        if (key.Length == 0)
+        {
+            throw new Exception("先点「显示二维码」拿 qrcode_key");
+        }
+        using HttpRequestMessage request = new(HttpMethod.Get,
+            "https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=" + Uri.EscapeDataString(key));
+        request.Headers.Referrer = new Uri("https://www.bilibili.com/");
+        request.Headers.TryAddWithoutValidation("User-Agent", BrowserUserAgent);
+        using HttpResponseMessage response = await Http.SendAsync(request);
+        string body = await response.Content.ReadAsStringAsync();
+        List<string> setCookies = response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string> values)
+            ? values.ToList()
+            : new List<string>();
+
+        using JsonDocument doc = JsonDocument.Parse(body);
+        if (doc.RootElement.TryGetProperty("data", out JsonElement data) == false || data.ValueKind != JsonValueKind.Object)
+        {
+            throw new Exception("B站轮询没回 data：" + body);
+        }
+        int state = data.TryGetProperty("code", out JsonElement codeNode) && codeNode.ValueKind == JsonValueKind.Number
+            ? codeNode.GetInt32()
+            : -1;
+        if (state != 0)
+        {
+            return "扫码进度：" + ArkBiliAuth.StateText(state) + "（data.code=" + state.ToString(CultureInfo.InvariantCulture) + "）"
+                + (state == 86038 ? "\n点「显示二维码」重新拿一条" : "");
+        }
+
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+        auth.Merge(ArkBiliAuth.ParseSetCookie(setCookies));
+        auth.Merge(ArkBiliAuth.ParseUrlQuery(S(data, "url")));
+        string refreshToken = S(data, "refresh_token");
+        if (refreshToken.Length > 0)
+        {
+            auth.SetRefreshToken(refreshToken);
+        }
+        auth.Save();
+
+        string thirdParty;
         try
         {
-            interactor.Poke(await BiliCookieRefreshThirdPartyAsync(cookieId, action));
+            JsonElement d = await ApiCall("bili-user-cookie", ("action", "check"), ("cookie", auth.Header));
+            bool valid = d.TryGetProperty("valid", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
+            thirdParty = valid
+                ? "第三方校验通过：" + S(d, "uname") + "（" + S(d, "uid") + "）"
+                : "第三方校验未通过：" + (S(d, "message").Length > 0 ? S(d, "message") : "Cookie 可能不完整");
         }
-        catch (Exception thirdPartyError)
+        catch (Exception error)
         {
-            await FallbackOrReportAsync("Cookie刷新", thirdPartyError, () =>
-                Task.FromResult("官方容灾暂不支持Cookie刷新（B站官方刷新流程复杂），请改用 BiliQrLogin 重新扫码登录，或恢复第三方服务后重试"));
+            thirdParty = "第三方校验失败：" + error.Message;
         }
-    }
-
-    async Task<string> BiliCookieRefreshThirdPartyAsync(string cookieId, string action)
-    {
-        var d = await ApiCall("bili-cookie-refresh", ("cookie_id", cookieId), ("action", action));
-        bool refreshed = d.TryGetProperty("refreshed", out var rf) && rf.ValueKind == JsonValueKind.True;
-        string extra = refreshed ? "已刷新，新有效期至 " + S(d, "new_expire_at")
-            : S(d, "message").Length > 0 ? S(d, "message") : "未刷新";
-        return "Cookie " + S(d, "cookie_id") + " " + extra;
+        return "登录成功，本机 Cookie 已写入 " + auth.FilePath
+            + "\n字段：" + string.Join(",", auth.Names.OrderBy(name => name))
+            + "\nrefresh_token：" + (auth.RefreshToken.Length > 0 ? "已保存，可续期" : "未返回，过期后需重新扫码")
+            + "\n" + thirdParty;
     }
 
     [XmlFunction(FunctionMode.OneShot)]
-    [Description("【第三方接口的凭据，不是你的B站账号】管理第三方接口保存的B站Cookie：list=列出全部（默认，不含敏感字段）/check=验证登录态/delete=删除/save=导入Cookie字符串。故意不提供导出完整Cookie的动作，避免凭据进入聊天记录。本机B站账号请看 Suran.Bili 的 BiliLogin(action=check)")]
+    [Description("刷新或检查本机保存的B站Cookie，走B站官方续期流程；action=check 仅验证，refresh=执行刷新（默认）。需要扫码时保存过 refresh_token，没有就重新扫码")]
+    public async Task BiliCookieRefresh(
+        [Description("check=仅验证 / refresh=执行刷新（默认）")] string action = null)
+    {
+        if (Gate(Configuration.EnableBiliCookieRefresh, "Cookie刷新")) return;
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+        if (auth.IsLoaded == false)
+        {
+            Say("本机没有 Cookie，先扫码登录或 BiliCookie action=save 导入");
+            return;
+        }
+        if (auth.RefreshToken.Length == 0)
+        {
+            Say("本机没有 refresh_token，无法续期；重新扫码登录一次即可（新版会把 refresh_token 一起保存）");
+            return;
+        }
+        try
+        {
+            JsonElement d = await ApiCall("bili-cookie-refresh",
+                ("cookie", auth.Header),
+                ("refresh_token", auth.RefreshToken),
+                ("action", (action ?? "refresh").Trim().ToLowerInvariant()));
+            bool changed = MergeRefreshedCookies(auth, d);
+            auth.Save();
+            string expire = S(d, "expire_at");
+            Say("Cookie " + (changed ? "已刷新并写回本机" : "校验完成，未返回新 Cookie")
+                + "（字段 " + string.Join(",", auth.Names.OrderBy(name => name))
+                + (expire.Length > 0 ? "，有效期至 " + expire : "") + "）");
+        }
+        catch (Exception error)
+        {
+            Say("刷新失败：" + error.Message + "\n本机 Cookie 未改动；确实过期就重新扫码");
+        }
+    }
+
+    /// <summary>刷新接口可能回 cookies 对象、原始 cookie 串和新 refresh_token，收到的都并回本机</summary>
+    bool MergeRefreshedCookies(ArkBiliAuth auth, JsonElement d)
+    {
+        bool changed = false;
+        if (d.TryGetProperty("cookies", out JsonElement cookies) && cookies.ValueKind == JsonValueKind.Object)
+        {
+            Dictionary<string, string> incoming = new(StringComparer.Ordinal);
+            foreach (JsonProperty item in cookies.EnumerateObject())
+            {
+                if (item.Value.ValueKind == JsonValueKind.String)
+                {
+                    incoming[item.Name] = item.Value.GetString() ?? "";
+                    changed = true;
+                }
+            }
+            auth.Merge(incoming);
+        }
+        string raw = S(d, "cookie");
+        if (raw.Length > 0)
+        {
+            auth.MergeHeader(raw);
+            changed = true;
+        }
+        string token = S(d, "refresh_token");
+        if (token.Length > 0)
+        {
+            auth.SetRefreshToken(token);
+        }
+        return changed;
+    }
+
+    [XmlFunction(FunctionMode.OneShot)]
+    [Description("管理本机保存的B站Cookie（Storage/ShareArk/cookies.json）：list=列出字段（默认，不回显值）/check=验证登录态/parse=第三方脱敏解析/delete=删除本机/save=导入Cookie字符串 k1=v1; k2=v2")]
     public async Task BiliCookie(
-        [Description("list=列出/check=验证/delete=删除/save=导入")] string action = null,
-        [Description("Cookie唯一标识ID，check/delete时填")] string cookieId = null,
+        [Description("list=列出/check=验证/parse=脱敏解析/delete=删除/save=导入")] string action = null,
         [Description("action=save时必填，格式 k1=v1; k2=v2")] string cookieString = null)
     {
         if (Gate(Configuration.EnableBiliCookie, "Cookie管理")) return;
-        try
-        {
-            interactor.Poke(await BiliCookieThirdPartyAsync(action, cookieId, cookieString));
-        }
-        catch (Exception thirdPartyError)
-        {
-            await FallbackOrReportAsync("Cookie管理", thirdPartyError, () => OfficialBiliCookieAsync(action, cookieString));
-        }
-    }
-
-    async Task<string> BiliCookieThirdPartyAsync(string action, string cookieId, string cookieString)
-    {
         string a = (action ?? "list").Trim().ToLowerInvariant();
-        var d = await ApiCall("bili-user-cookie", ("action", a), ("cookie_id", cookieId), ("cookie_string", cookieString));
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
         switch (a)
         {
             case "list":
-                var rep = new List<string>();
-                foreach (var it in d.GetProperty("items").EnumerateArray())
-                    rep.Add(S(it, "cookie_id") + " " + S(it, "uname") + "（" + S(it, "uid") + "）有效期至 " + S(it, "expire_at") + "，已用 " + S(it, "use_count") + " 次");
-                if (rep.Count == 0) rep.Add("没有保存的Cookie");
-                return string.Join("\n", rep);
-            case "check":
-                bool valid = d.TryGetProperty("valid", out var vv) && vv.ValueKind == JsonValueKind.True;
-                return "Cookie " + S(d, "cookie_id") + " " + (valid ? "登录态有效：" + S(d, "uname") + "（" + S(d, "uid") + "）" : "无效：" + S(d, "message"));
-            case "delete":
-                return "Cookie " + S(d, "cookie_id") + (d.TryGetProperty("deleted", out var del) && del.ValueKind == JsonValueKind.True ? " 已删除" : " 删除失败");
+                if (auth.IsLoaded == false)
+                {
+                    Say("本机没有 Cookie，先扫码登录或 save 导入");
+                    return;
+                }
+                Say("本机 Cookie：" + auth.FilePath
+                    + "\n字段：" + string.Join(",", auth.Names.OrderBy(name => name))
+                    + "\nrefresh_token：" + (auth.RefreshToken.Length > 0 ? "有" : "无")
+                    + "\n保存时间：" + auth.SavedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                return;
             case "save":
-                return "已导入，cookie_id " + S(d, "cookie_id") + "，用户 " + S(d, "uname") + "，有效期至 " + S(d, "expire_at");
+                if (string.IsNullOrWhiteSpace(cookieString))
+                {
+                    throw new Exception("save 要提供 cookieString，格式 k1=v1; k2=v2");
+                }
+                auth.MergeHeader(cookieString);
+                auth.Save();
+                Say("已保存到本机：" + auth.FilePath + "（字段：" + string.Join(",", auth.Names.OrderBy(name => name)) + "）");
+                return;
+            case "delete":
+                auth.Clear();
+                Say("本机 Cookie 与 refresh_token 已清除");
+                return;
+            case "check":
+            case "parse":
+                if (auth.IsLoaded == false)
+                {
+                    throw new Exception("本机没有 Cookie，先扫码登录或 save 导入");
+                }
+                try
+                {
+                    JsonElement d = await ApiCall("bili-user-cookie", ("action", a), ("cookie", auth.Header));
+                    Say(a == "check" ? FormatCookieCheck(d) : FormatCookieParse(d));
+                }
+                catch (Exception thirdPartyError)
+                {
+                    if (a == "parse")
+                    {
+                        throw new Exception("第三方解析失败：" + thirdPartyError.Message);
+                    }
+                    Say(await OfficialBiliCookieCheckAsync());
+                }
+                return;
             default:
-                return "不支持的action：" + a + "（可用 list/check/delete/save）";
+                throw new Exception("不支持的 action：" + a + "（可用 list/check/parse/delete/save）");
         }
+    }
+
+    string FormatCookieCheck(JsonElement d)
+    {
+        bool valid = d.TryGetProperty("valid", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
+        return valid
+            ? "登录态有效：" + S(d, "uname") + "（" + S(d, "uid") + "）"
+            : "登录态无效：" + (S(d, "message").Length > 0 ? S(d, "message") : "Cookie 已过期");
+    }
+
+    string FormatCookieParse(JsonElement d)
+    {
+        List<string> names = new();
+        if (d.TryGetProperty("cookies", out JsonElement cookies) && cookies.ValueKind == JsonValueKind.Object)
+        {
+            foreach (JsonProperty item in cookies.EnumerateObject())
+            {
+                names.Add(item.Name);
+            }
+        }
+        bool hasRefresh = d.TryGetProperty("has_refresh_token", out JsonElement flag) && flag.ValueKind == JsonValueKind.True;
+        return "字段：" + (names.Count > 0 ? string.Join(",", names) : "共 " + S(d, "field_count") + " 个")
+            + "\nUID：" + S(d, "uid") + "，用户：" + S(d, "uname")
+            + "\n有效期至：" + S(d, "expire_at")
+            + "\nrefresh_token：" + (hasRefresh ? "有" : "无");
     }
 
     [XmlFunction(FunctionMode.OneShot)]
@@ -1240,7 +1500,7 @@ public partial class ShareArkModule
                 "运营商 " + S(d, "isp") + "，组织 " + S(d, "org") + "，ASN " + S(d, "asn"),
                 "时区 " + S(d, "timezone") + "，坐标 " + S(d, "latitude") + "," + S(d, "longitude")
             };
-            interactor.Poke(string.Join("\n", rep));
+            Say(string.Join("\n", rep));
         }
         catch (Exception ex)
         {
@@ -1248,10 +1508,10 @@ public partial class ShareArkModule
             string fallback = await IpFallbackAsync(ip);
             if (fallback != null)
             {
-                interactor.Poke(fallback + "\n（第三方接口不可用：" + ex.Message + "）");
+                Say(fallback + "\n（第三方接口不可用：" + ex.Message + "）");
                 return;
             }
-            interactor.Poke("查询失败：" + ex.Message);
+            Say("查询失败：" + ex.Message);
         }
     }
 
@@ -1264,16 +1524,16 @@ public partial class ShareArkModule
     {
         if (Configuration.EnableOfficialFallback == false)
         {
-            interactor.Poke("❌ " + name + "失败：" + thirdPartyError.Message);
+            Say("❌ " + name + "失败：" + thirdPartyError.Message);
             return;
         }
         try
         {
-            interactor.Poke("ℹ️ 第三方接口不可用（" + thirdPartyError.Message + "），已切换官方接口。\n" + await officialFallback());
+            Say("ℹ️ 第三方接口不可用（" + thirdPartyError.Message + "），已切换官方接口。\n" + await officialFallback());
         }
         catch (Exception officialError)
         {
-            interactor.Poke("❌ " + name + "：第三方（" + thirdPartyError.Message + "）；官方容灾（" + officialError.Message + "）");
+            Say("❌ " + name + "：第三方（" + thirdPartyError.Message + "）；官方容灾（" + officialError.Message + "）");
         }
     }
 
@@ -1284,6 +1544,12 @@ public partial class ShareArkModule
     {
         try
         {
+            // 新版存 cookies.json；读到空再兼容旧的单行 bili_cookie.txt
+            ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+            if (auth.IsLoaded)
+            {
+                return auth.Header;
+            }
             string path = BiliCookieFilePath();
             return File.Exists(path) ? File.ReadAllText(path).Trim() : "";
         }
@@ -1295,9 +1561,9 @@ public partial class ShareArkModule
 
     void SaveBiliCookie(string cookie)
     {
-        string path = BiliCookieFilePath();
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, cookie.Trim());
+        ArkBiliAuth auth = ArkBiliAuth.Open(AlifePath.StorageFolderPath);
+        auth.MergeHeader(cookie);
+        auth.Save();
     }
 
     // ---- B站官方GET基座 ----
@@ -1561,54 +1827,18 @@ public partial class ShareArkModule
         return pairs;
     }
 
-    // ---- BiliCookie 官方实现：本地Cookie管理 ----
-    async Task<string> OfficialBiliCookieAsync(string action, string cookieString)
+    // ---- Cookie 官方校验：nav 接口（第三方校验不可用时的兜底） ----
+    async Task<string> OfficialBiliCookieCheckAsync()
     {
-        string normalized = (action ?? "list").Trim().ToLowerInvariant();
-        string path = BiliCookieFilePath();
-        switch (normalized)
+        try
         {
-            case "list":
-            {
-                string cookie = LoadBiliCookie();
-                return cookie.Length == 0
-                    ? "本地未保存B站Cookie（可用 BiliQrLogin 扫码生成，或 BiliCookie save 导入）"
-                    : "本地Cookie存在（" + cookie.Length + " 字符，不回显内容），保存于 " + path;
-            }
-            case "check":
-            {
-                string cookie = LoadBiliCookie();
-                if (cookie.Length == 0)
-                {
-                    return "本地未保存B站Cookie";
-                }
-                try
-                {
-                    JsonElement nav = await BiliOfficialGetAsync(BiliApiBase + "/x/web-interface/nav");
-                    bool isLogin = nav.TryGetProperty("isLogin", out JsonElement loginElement) && loginElement.ValueKind == JsonValueKind.True;
-                    string uname = S(nav, "uname");
-                    return isLogin ? "本地Cookie登录态有效：" + uname : "本地Cookie已失效，请重新扫码登录";
-                }
-                catch (Exception checkError)
-                {
-                    return "Cookie有效性验证失败：" + checkError.Message;
-                }
-            }
-            case "delete":
-                if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
-                return "本地Cookie已删除";
-            case "save":
-                if (string.IsNullOrWhiteSpace(cookieString))
-                {
-                    throw new Exception("save 需要提供 cookieString");
-                }
-                SaveBiliCookie(cookieString);
-                return "Cookie已保存到本地";
-            default:
-                return "不支持的action：" + normalized + "（可用 list/check/delete/save）";
+            JsonElement nav = await BiliOfficialGetAsync(BiliApiBase + "/x/web-interface/nav");
+            bool isLogin = nav.TryGetProperty("isLogin", out JsonElement loginElement) && loginElement.ValueKind == JsonValueKind.True;
+            return isLogin ? "本机 Cookie 登录态有效：" + S(nav, "uname") : "本机 Cookie 已失效，请重新扫码登录";
+        }
+        catch (Exception error)
+        {
+            return "Cookie 有效性验证失败：" + error.Message;
         }
     }
 

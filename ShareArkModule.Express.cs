@@ -60,7 +60,7 @@ public partial class ShareArkModule
         {
             throw new Exception(report.Text);
         }
-        interactor.Poke(report.Text);
+        Say(report.Text);
     }
 
     /// <summary>快递100 的响应转成轨迹文本；抽成静态是为了能拿真实响应离线测。</summary>

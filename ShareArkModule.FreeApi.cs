@@ -68,7 +68,7 @@ public partial class ShareArkModule
                     ArkFreeSources.LrclibSearchUrl(keyword)), true, artist.Trim(), song.Trim());
             }
             string file = SaveLyric(string.Concat((artist.Trim() + "-" + song.Trim()).Select(c => char.IsLetterOrDigit(c) ? c : '_')), lyric);
-            interactor.Poke(string.Join("\n", new[] {
+            Say(string.Join("\n", new[] {
                 "歌词来源 " + lyric.Source + "｜" + (lyric.TimeSynced ? "带时间轴" : "纯文本") + "｜" + lyric.Lines + " 行",
                 file.Length > 0 ? "全文已存 " + file : "全文没写盘（写入失败，只回前若干行）",
                 lyric.Preview(14)
@@ -82,7 +82,7 @@ public partial class ShareArkModule
             if (alt != null)
             {
                 string altFile = SaveLyric(string.Concat((artist.Trim() + "-" + song.Trim()).Select(c => char.IsLetterOrDigit(c) ? c : '_')), alt);
-                interactor.Poke(string.Join("\n", new[] {
+                Say(string.Join("\n", new[] {
                     "歌词来源 " + alt.Source + "｜" + (alt.TimeSynced ? "带时间轴" : "纯文本") + "｜" + alt.Lines + " 行"
                         + "（LRCLIB/官方没命中：" + e.Message + "）",
                     altFile.Length > 0 ? "全文已存 " + altFile : "全文没写盘（写入失败，只回前若干行）",
@@ -90,7 +90,7 @@ public partial class ShareArkModule
                 }));
                 return;
             }
-            interactor.Poke("❌ 取歌词失败（试过：" + string.Join("、", tries) + "）：" + e.Message
+            Say("❌ 取歌词失败（试过：" + string.Join("、", tries) + "）：" + e.Message
                 + "\n换写法再来一次：LRCLIB 认「歌手 歌名」，网易云要歌曲 id（https://music.163.com/song?id=xxx 里那串数字）");
         }
     }
@@ -112,7 +112,7 @@ public partial class ShareArkModule
                 List<ArkPublicSong> extra = await PublicCoverAsync(keyword);
                 if (extra.Count > 0)
                 {
-                    interactor.Poke("iTunes 没搜到「" + keyword + "」，公共源命中 " + Math.Min(take, extra.Count) + " 条：\n"
+                    Say("iTunes 没搜到「" + keyword + "」，公共源命中 " + Math.Min(take, extra.Count) + " 条：\n"
                         + string.Join("\n", extra.Take(Math.Clamp(take, 1, 10)).Select((hit, i) =>
                             (i + 1) + ". " + hit.Source + "：" + ArkFreeSources.SafeText(hit.Name, 80)
                             + (hit.Artist.Length > 0 ? " - " + ArkFreeSources.SafeText(hit.Artist, 60) : "")
@@ -120,16 +120,16 @@ public partial class ShareArkModule
                             + (hit.Cover.Length > 0 ? " ｜封面 " + hit.Cover : ""))));
                     return;
                 }
-                interactor.Poke("iTunes 没搜到「" + keyword + "」。iTunes 的中文曲库不全，换英文歌名或「歌手 歌名」再试；"
+                Say("iTunes 没搜到「" + keyword + "」。iTunes 的中文曲库不全，换英文歌名或「歌手 歌名」再试；"
                     + "国内平台的封面还是走各自的详情接口更准");
                 return;
             }
-            interactor.Poke("封面/试听候选（" + hits.Count + " 条，取前 " + Math.Min(take, hits.Count) + "）：\n"
+            Say("封面/试听候选（" + hits.Count + " 条，取前 " + Math.Min(take, hits.Count) + "）：\n"
                 + string.Join("\n", hits.Take(Math.Clamp(take, 1, 10)).Select((hit, i) => (i + 1) + ". " + hit.Describe())));
         }
         catch (Exception e)
         {
-            interactor.Poke("❌ 找封面失败（试过：iTunes）：" + e.Message
+            Say("❌ 找封面失败（试过：iTunes）：" + e.Message
                 + "\n（iTunes 之外的国际源本机经代理时好时坏，没放进兜底链，免得把失败当常态；国内平台的封面走各自详情接口更准）");
         }
     }
@@ -152,7 +152,7 @@ public partial class ShareArkModule
             ArkLinkInfo meta = ArkFreeSources.ParseOpenGraph(await GetHtmlAsync(url.Trim()), url.Trim());
             if (meta.HasCard)
             {
-                interactor.Poke(meta.Describe() + "\n拿着这些字段就能调 SendShareCard；标题为空时得自己写一个，别拿域名顶");
+                Say(meta.Describe() + "\n拿着这些字段就能调 SendShareCard；标题为空时得自己写一个，别拿域名顶");
                 return;
             }
             // 自抓没拿到标题：先走 OIAPI（免 key、国内直连，只有文字），最后才轮到 microlink（境外，默认关）
@@ -162,7 +162,7 @@ public partial class ShareArkModule
                 {
                     ArkLinkInfo viaOi = ArkFreeSources.ParseOiApiWebInfo(
                         await GetJsonAsync(ArkFreeSources.OiApiWebInfoUrl(url.Trim()), "oiapi.net"), url.Trim());
-                    interactor.Poke(viaOi.Describe()
+                    Say(viaOi.Describe()
                         + "\n（自抓没拿到标题，用了 OIAPI 兜底——这条链接已经交给外部服务解析过；它只给文字，封面得自己补）");
                     return;
                 }
@@ -173,15 +173,15 @@ public partial class ShareArkModule
             }
             if (!Configuration.EnableMicrolink)
             {
-                interactor.Poke(meta.Describe() + "\n拿着这些字段就能调 SendShareCard；标题为空时得自己写一个，别拿域名顶");
+                Say(meta.Describe() + "\n拿着这些字段就能调 SendShareCard；标题为空时得自己写一个，别拿域名顶");
                 return;
             }
             ArkLinkInfo viaThird = ArkFreeSources.ParseMicrolink(await GetJsonAsync(ArkFreeSources.MicrolinkUrl(url.Trim()), "api.microlink.io"), url.Trim());
-            interactor.Poke(viaThird.Describe() + "\n（自抓和 OIAPI 都没拿到标题，用了 microlink 兜底——这条链接已经交给外部服务解析过）");
+            Say(viaThird.Describe() + "\n（自抓和 OIAPI 都没拿到标题，用了 microlink 兜底——这条链接已经交给外部服务解析过）");
         }
         catch (Exception e)
         {
-            interactor.Poke("❌ 抓链接素材失败：" + e.Message
+            Say("❌ 抓链接素材失败：" + e.Message
                 + "\n有些站（B站视频页这类）没有标准 og 标签，改用 ArkCover/官方详情接口拿图，或让用户自己给标题");
         }
     }
@@ -215,7 +215,7 @@ public partial class ShareArkModule
         lines.Add(Configuration.EnableOiApiMeta ? "· OIAPI 网页信息（自抓没标题时的兜底）：" + probes[5].Result : "· OIAPI 网页信息：已关（自抓没标题时跳过它）");
         lines.Add(Configuration.EnableMicrolink ? "· microlink：已允许兜底（会把查询的链接交给外部服务）" : "· microlink：默认不用（开了才会把链接交给外部解析）");
         lines.Add("自抓 og：" + probes[6].Result);
-        interactor.Poke(string.Join("\n", lines));
+        Say(string.Join("\n", lines));
     }
 
     bool FreeGuard() => Gate(Configuration.EnableFreeSources, "免费公开接口");

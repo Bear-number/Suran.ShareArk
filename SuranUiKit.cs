@@ -27,6 +27,10 @@ public static class SuranUiKit
     static readonly Dictionary<string, bool> Dirty = new(StringComparer.Ordinal);
     /// <summary>上次保存的提示</summary>
     static readonly Dictionary<string, string> SaveMsgs = new(StringComparer.Ordinal);
+    /// <summary>快捷操作的输入值 / 最近一次结果 / 正在跑的动作</summary>
+    static readonly Dictionary<string, string> QuickValues = new(StringComparer.Ordinal);
+    static readonly Dictionary<string, string> QuickReports = new(StringComparer.Ordinal);
+    static readonly HashSet<string> QuickBusy = new(StringComparer.Ordinal);
 
     // ── 每个插件拷贝这份文件时替换下面四行（标记 @hero-*）──────────
     /// <summary>hero 背景图；留空则不铺图，只用底色</summary>
@@ -49,6 +53,19 @@ public static class SuranUiKit
     /// <summary>头部动作按钮。点一下跑个探测，返回的文本显示在按钮下面</summary>
     public sealed record UiAction(string Label, Func<Task<string>> Run);
 
+    /// <summary>快捷操作的一个输入框</summary>
+    public sealed record QuickField(string Key, string Label, string Placeholder = "", string DefaultValue = "");
+
+    /// <summary>快捷操作：分组、说明、输入框和要跑的动作；结果显示在本页</summary>
+    public sealed record QuickAction(string Group, string Label, string Hint,
+        IReadOnlyList<QuickField> Fields, Func<IReadOnlyList<string>, Task<string>> Run);
+
+    /// <summary>额外内容块的序号游标，回调自增后由宿主接手续号</summary>
+    public sealed class RenderSlot
+    {
+        public int Index;
+    }
+
     sealed class Field
     {
         public PropertyInfo Prop = null!;
@@ -61,7 +78,9 @@ public static class SuranUiKit
     public static void Render(ComponentBase host, Action refresh, RenderTreeBuilder b, object config,
         string title, string subtitle,
         IReadOnlyList<UiAction>? actions = null, string? notice = null,
-        Action<RenderTreeBuilder, int, string>? rowTail = null)
+        Action<RenderTreeBuilder, int, string>? rowTail = null,
+        IReadOnlyList<QuickAction>? quickActions = null,
+        Action<RenderTreeBuilder, RenderSlot>? extra = null)
     {
         Ctx ctx = new() { Host = host, Refresh = refresh, RowTail = rowTail };
         int i = 0;
@@ -82,6 +101,14 @@ public static class SuranUiKit
         BuildGroups(ctx, b, ref i, config, fields);
         if (actions is { Count: > 0 })
             BuildActions(ctx, b, ref i, key, actions);
+        if (quickActions is { Count: > 0 })
+            BuildQuickActions(ctx, b, ref i, key, quickActions);
+        if (extra != null)
+        {
+            RenderSlot slot = new() { Index = i };
+            extra(b, slot);
+            i = slot.Index;
+        }
 
         if (!string.IsNullOrWhiteSpace(notice))
         {
@@ -539,6 +566,118 @@ public static class SuranUiKit
         b.CloseElement();
     }
 
+    // ==================== 快捷操作（带输入框，结果显示在本页） ====================
+
+    static void BuildQuickActions(Ctx ctx, RenderTreeBuilder b, ref int i, string key, IReadOnlyList<QuickAction> actions)
+    {
+        List<string> groups = new();
+        foreach (QuickAction action in actions)
+        {
+            if (groups.Contains(action.Group) == false)
+                groups.Add(action.Group);
+        }
+
+        foreach (string group in groups)
+        {
+            b.OpenElement(i++, "div");
+            b.AddAttribute(i++, "class", "br-panel");
+            b.OpenElement(i++, "div");
+            b.AddAttribute(i++, "class", "br-panel-header");
+            b.OpenElement(i++, "h3");
+            b.AddAttribute(i++, "class", "br-panel-title");
+            b.AddContent(i++, group);
+            b.CloseElement();
+            b.CloseElement();
+            b.OpenElement(i++, "p");
+            b.AddAttribute(i++, "class", "br-note");
+            b.AddContent(i++, "结果只显示在本页，不会发到对话");
+            b.CloseElement();
+
+            foreach (QuickAction action in actions.Where(a => a.Group == group))
+            {
+                string actionKey = key + "|" + action.Label;
+                b.OpenElement(i++, "div");
+                b.AddAttribute(i++, "class", "su-quick-row");
+
+                b.OpenElement(i++, "div");
+                b.AddAttribute(i++, "class", "su-quick-title");
+                b.AddContent(i++, action.Label);
+                if (action.Hint.Length > 0)
+                {
+                    b.OpenElement(i++, "span");
+                    b.AddAttribute(i++, "class", "su-quick-hint");
+                    b.AddContent(i++, action.Hint);
+                    b.CloseElement();
+                }
+                b.CloseElement();
+
+                b.OpenElement(i++, "div");
+                b.AddAttribute(i++, "class", "su-quick-fields");
+                foreach (QuickField field in action.Fields)
+                {
+                    string valueKey = actionKey + "|" + field.Key;
+                    b.OpenElement(i++, "input");
+                    b.AddAttribute(i++, "class", "su-quick-input");
+                    b.AddAttribute(i++, "placeholder",
+                        field.Label + (field.Placeholder.Length > 0 ? "：" + field.Placeholder : ""));
+                    b.AddAttribute(i++, "value",
+                        QuickValues.TryGetValue(valueKey, out string? saved) ? saved : field.DefaultValue);
+                    b.AddAttribute(i++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(ctx.Host, e =>
+                    {
+                        string text = e.Value?.ToString() ?? "";
+                        if (text.Length == 0)
+                            QuickValues.Remove(valueKey);
+                        else
+                            QuickValues[valueKey] = text;
+                    }));
+                    b.CloseElement();
+                }
+                b.CloseElement();
+
+                bool busy = QuickBusy.Contains(actionKey);
+                b.OpenElement(i++, "button");
+                b.AddAttribute(i++, "type", "button");
+                b.AddAttribute(i++, "class", "br-button br-small br-primary");
+                b.AddAttribute(i++, "disabled", busy);
+                b.AddAttribute(i++, "onclick", EventCallback.Factory.Create<MouseEventArgs>(ctx.Host, async _ =>
+                {
+                    if (QuickBusy.Add(actionKey) == false)
+                        return;
+                    ctx.Refresh();
+                    try
+                    {
+                        List<string> values = action.Fields
+                            .Select(f => QuickValues.TryGetValue(actionKey + "|" + f.Key, out string? v) ? v : f.DefaultValue)
+                            .ToList();
+                        QuickReports[actionKey] = await action.Run(values);
+                    }
+                    catch (Exception ex)
+                    {
+                        QuickReports[actionKey] = "操作失败：" + ex.Message;
+                    }
+                    finally
+                    {
+                        QuickBusy.Remove(actionKey);
+                        ctx.Refresh();
+                    }
+                }));
+                b.AddContent(i++, busy ? "执行中…" : "运行");
+                b.CloseElement();
+
+                b.CloseElement();   // row
+
+                if (QuickReports.TryGetValue(actionKey, out string? report) && report.Length > 0)
+                {
+                    b.OpenElement(i++, "pre");
+                    b.AddAttribute(i++, "class", "su-result");
+                    b.AddContent(i++, report);
+                    b.CloseElement();
+                }
+            }
+            b.CloseElement();
+        }
+    }
+
     // ==================== 样式 ====================
 
     static void InjectStyles(RenderTreeBuilder b, ref int i)
@@ -558,6 +697,14 @@ public static class SuranUiKit
         .su-cell-warn .su-cell-value{color:var(--br-warn);}
         .su-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
         .su-result{white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--br-field);border:1px solid var(--br-line-soft);font-size:11.5px;line-height:1.65;color:var(--br-ink);font-family:inherit;}
+        .su-quick-row{display:grid;grid-template-columns:minmax(120px,180px) 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--br-line-soft);}
+        .su-quick-row:first-of-type{border-top:0;padding-top:2px;}
+        .su-quick-title{font-size:12px;font-weight:700;color:var(--br-ink);}
+        .su-quick-hint{display:block;font-size:10.5px;font-weight:400;color:var(--br-dim);margin-top:2px;line-height:1.5;}
+        .su-quick-fields{display:flex;gap:6px;flex-wrap:wrap;}
+        .su-quick-input{flex:1 1 130px;min-width:110px;padding:6px 9px;border-radius:8px;border:1px solid var(--br-line);background:var(--br-field);color:var(--br-ink);font-size:11.5px;font-family:inherit;}
+        .su-quick-input:focus{outline:none;border-color:var(--br-accent);}
+        @media (max-width:720px){.su-quick-row{grid-template-columns:1fr;}}
         .br-page .br-panel .br-field + .br-field{margin-top:10px;}
         .br-page .br-kicker{text-transform:none;}
         .br-page .br-panel-title{font-size:15px;}
