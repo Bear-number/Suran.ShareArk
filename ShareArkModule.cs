@@ -185,7 +185,7 @@ public class ShareArkConfig
     public bool EnableBiliParse { get; set; } = true;
     [DisplayName("开关·UP主更新查询")] [Description("关闭后 BiliUpdates 不可用")]
     public bool EnableBiliUpdates { get; set; } = true;
-    [DisplayName("开关·B站热门推荐")] [Description("关闭后 BiliHot 不可用")]
+    [DisplayName("开关·B站热门推荐")] [Description("关闭后 BiliHotRecommend 不可用")]
     public bool EnableBiliHot { get; set; } = true;
     [DisplayName("开关·B站用户信息")] [Description("关闭后 BiliUserInfo 不可用")]
     public bool EnableBiliUserInfo { get; set; } = true;
@@ -241,7 +241,7 @@ public partial class ShareArkModule(
 
         - 搜歌拿 ID → `SearchMusic keyword="歌名" platform="163/qq/kugou"`（默认 163），再 `SendArkCard platform="163/qq/kugou" id="歌曲ID" targetId=群号 type="group/private"` 发卡
         - B站视频发卡 → `SendArkCard platform="bilibili" id="BV号" targetId=群号`；B站主页/专栏/番剧，以及抖音/快手/小红书/微博/YouTube 等平台的链接 → `SendPlatformCard url="链接" targetId=群号`；任意网页做分享卡 → `SendShareCard url="链接" targetId=群号`
-        - B站链接解析、播放直链、b23 短链、专栏、番剧、直播间 → `BiliParse url="链接" action="detail/play/id"`；UP 主更新 → `BiliUpdates uid=mid`；热门/首页推荐/相关推荐 → `BiliHot action="popular/index/related" bvid="BV号"`；用户信息 → `BiliUserInfo uid=mid`；B站扫码登录 → `BiliQrLogin action="generate/poll"`（二维码链接只发用户本人，登录后 Cookie 存本机 cookies.json）；Cookie 管理 → `BiliCookie`、`BiliCookieRefresh`
+        - B站链接解析、播放直链、b23 短链、专栏、番剧、直播间 → `BiliParse url="链接" action="detail/play/id"`；UP 主更新 → `BiliUpdates uid=mid`；热门/首页推荐/相关推荐 → `BiliHotRecommend action="popular/index/related" bvid="BV号"`；用户信息 → `BiliUserInfo uid=mid`；B站扫码登录 → `BiliQrLogin action="generate/poll"`（二维码链接只发用户本人，登录后 Cookie 存本机 cookies.json）；Cookie 管理 → `BiliCookie`、`BiliCookieRefresh`
         - 豆瓣影视图书 → `ArkDouban query="名字或链接" kind="movie/tv/book/music"`；热榜 → `ArkHotList platform="douyin/baidu/bili"`；天气 → `ArkWeather city="城市"`；快递 → `ArkExpress number="单号"`；IP 归属 → `IpLookup ip="地址"`
         - 免 key 接口：歌词 → `ArkLyric song="歌名" artist="歌手"`；封面与试听 → `ArkCover keyword="关键词"`；网页素材 → `ArkLinkMeta url="链接"`
         - 发卡都要 `targetId`（群号或 QQ 号），`type` 不填默认群；工具回的是逐行文本，挑要的说，别照抄长链接；查不到或发失败照实说。
@@ -1168,7 +1168,7 @@ public partial class ShareArkModule(
         {
             Description = "把链接、歌曲、视频做成 QQ 分享卡片发出去时用；"
                 + "B站播放直链/番剧/专栏解析、UP主更新、热门推荐、用户信息、扫码登录、搜歌、豆瓣/热榜/天气/快递/IP 查询、免 key 的歌词封面也在这里。",
-            Explanation = "搜歌用 SearchMusic，发卡用 SendArkCard / SendShareCard；B站系列：BiliParse 解析链接（**播放直链、b23短链、专栏/番剧/直播间只有这里有**）、BiliUpdates 查UP主更新、BiliHot 查热门/推荐/相关、BiliUserInfo 查用户信息、BiliQrLogin 扫码登录（**登录态写本机 cookies.json，插件官方接口与第三方容灾共用，不再是第三方凭据池**）、BiliCookieRefresh 刷新登录态、BiliCookie 管理本机 Cookie；IpLookup 查IP归属。这些都要已配置第三方基地址和ApiKey。"
+            Explanation = "搜歌用 SearchMusic，发卡用 SendArkCard / SendShareCard；B站系列：BiliParse 解析链接（**播放直链、b23短链、专栏/番剧/直播间只有这里有**）、BiliUpdates 查UP主更新、BiliHotRecommend 查热门/推荐/相关、BiliUserInfo 查用户信息、BiliQrLogin 扫码登录（**登录态写本机 cookies.json，插件官方接口与第三方容灾共用，不再是第三方凭据池**）、BiliCookieRefresh 刷新登录态、BiliCookie 管理本机 Cookie；IpLookup 查IP归属。这些都要已配置第三方基地址和ApiKey。"
                 + "SendPlatformCard 给一个链接就按平台抓标题封面发卡（B站/抖音/快手/西瓜/腾讯视频/爱奇艺/优酷/YouTube/TikTok/小红书/微博/知乎/微信/Twitter/Instagram/Steam/GitHub 及任意网页）；"
                 + "ArkDouban 查豆瓣影视图书、ArkHotList 看热榜（抖音/百度/B站）、ArkWeather 查天气、ArkExpress 查快递。"
                 + "ProbeBase 探测三个签名/搜索接口通不通，ProbeAll 列出基地址下发现的所有接口。"

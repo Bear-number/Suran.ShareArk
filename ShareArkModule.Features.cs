@@ -1117,7 +1117,7 @@ public partial class ShareArkModule
 
     [XmlFunction(FunctionMode.OneShot)]
     [Description("B站热门与推荐：action=popular 热门视频榜（默认，可翻页）/index 首页个性化推荐（自动带上本机登录态）/related 指定视频的相关推荐（需 bvid）；返回标题、UP主、播放量、BV号")]
-    public async Task BiliHot(
+    public async Task BiliHotRecommend(
         [Description("popular=热门榜（默认）/index=首页推荐/related=相关推荐")] string action = "popular",
         [Description("action=related 时必填，视频BV号")] string bvid = null,
         [Description("action=popular 时可选，页码，默认1，每页20")] int page = 1)

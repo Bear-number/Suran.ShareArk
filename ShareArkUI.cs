@@ -111,7 +111,7 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
                 new("bvid", "BV号", "related 时必填"),
                 new("page", "页码", "默认1", "1"),
             ],
-            v => Run(() => Module!.BiliHot(Blank(v[0]), Blank(v[1]), Int(v[2]) ?? 1))),
+            v => Run(() => Module!.BiliHotRecommend(Blank(v[0]), Blank(v[1]), Int(v[2]) ?? 1))),
 
         new("B站", "B站用户信息", "填 UID，返回等级/粉丝/认证",
             [
