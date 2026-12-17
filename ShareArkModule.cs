@@ -994,7 +994,7 @@ public partial class ShareArkModule(
             buffer.AppendLine(text);
             return;
         }
-        Say(text);
+        interactor.Poke(text);
     }
     static string NodeKey(string url) => MaskKey(url);
     // 候选可以是后缀也可以是完整地址（自动发现的文档链接可能带全路径）
