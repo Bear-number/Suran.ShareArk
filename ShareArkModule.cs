@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -213,6 +213,10 @@ public class ShareArkConfig
     public bool EnableProbeAll { get; set; } = true;
     [DisplayName("开关·免费公开接口")] [Description("歌词走 LRCLIB 与网易云官方、封面与试听走 iTunes、通用链接卡自己抓页面 meta 解析；全部免注册免 key")]
     public bool EnableFreeSources { get; set; } = true;
+    [DisplayName("开关·网页截图")] [Description("关闭后 ArkWebShot 不可用")]
+    public bool EnableArkWebShot { get; set; } = true;
+    [DisplayName("开关·文本转图片")] [Description("关闭后 ArkText2Img 不可用")]
+    public bool EnableArkText2Img { get; set; } = true;
     [DisplayName("开关·允许 OIAPI 兜底")] [Description("自抓标题失败、microlink 又没开时，是否用 OIAPI 的网页信息接口解析，默认开。")]
     public bool EnableOiApiMeta { get; set; } = true;
     [DisplayName("开关·允许 microlink 兜底")] [Description("自抓标题失败时是否用 microlink 解析，默认关。")]
@@ -237,13 +241,14 @@ public partial class ShareArkModule(
     public static readonly string DefaultMainPrompt = """
         ## QQ 分享卡片
 
-        要发歌、发视频、甩链接要卡片，或查豆瓣、热榜、天气、快递、IP 时用这里的工具；拿不准签名就输出 `<ShareArkModule/>` 看完整文档再调。
+        要发歌、发视频、甩链接要卡片，做网页截图、文本转图片，或查豆瓣、热榜、天气、快递、IP 时用这里的工具；拿不准签名就输出 `<ShareArkModule/>` 看完整文档再调。
 
         - 搜歌拿 ID → `SearchMusic keyword="歌名" platform="163/qq/kugou"`（默认 163），再 `SendArkCard platform="163/qq/kugou" id="歌曲ID" targetId=群号 type="group/private"` 发卡
         - B站视频发卡 → `SendArkCard platform="bilibili" id="BV号" targetId=群号`；B站主页/专栏/番剧，以及抖音/快手/小红书/微博/YouTube 等平台的链接 → `SendPlatformCard url="链接" targetId=群号`；任意网页做分享卡 → `SendShareCard url="链接" targetId=群号`
         - B站链接解析、播放直链、b23 短链、专栏、番剧、直播间 → `BiliParse url="链接" action="detail/play/id"`；UP 主更新 → `BiliUpdates uid=mid`；热门/首页推荐/相关推荐 → `BiliHotRecommend action="popular/index/related" bvid="BV号"`；用户信息 → `BiliUserInfo uid=mid`；B站扫码登录 → `BiliQrLogin action="generate/poll"`（二维码链接只发用户本人，登录后 Cookie 存本机 cookies.json）；Cookie 管理 → `BiliCookie`、`BiliCookieRefresh`
         - 豆瓣影视图书 → `ArkDouban query="名字或链接" kind="movie/tv/book/music"`；热榜 → `ArkHotList platform="douyin/baidu/bili"`；天气 → `ArkWeather city="城市"`；快递 → `ArkExpress number="单号"`；IP 归属 → `IpLookup ip="地址"`
         - 免 key 接口：歌词 → `ArkLyric song="歌名" artist="歌手"`；封面与试听 → `ArkCover keyword="关键词"`；网页素材 → `ArkLinkMeta url="链接"`
+        - 发图片到QQ：网页截图 → `ArkWebShot url="链接" targetId=群号`（可加 fullPage/width/format）；文本或Markdown转图片 → `ArkText2Img text="内容" targetId=群号`（可加 mode="md"/"html"、format="png"/"jpeg"）
         - 发卡都要 `targetId`（群号或 QQ 号），`type` 不填默认群；工具回的是逐行文本，挑要的说，别照抄长链接；查不到或发失败照实说。
         - 换第三方接口后先 `ProbeBase` 探测通不通，`ProbeAll` 列出基地址下的全部接口。
         """;
@@ -1167,10 +1172,11 @@ public partial class ShareArkModule(
         XmlHandler handler = new(this)
         {
             Description = "把链接、歌曲、视频做成 QQ 分享卡片发出去时用；"
-                + "B站播放直链/番剧/专栏解析、UP主更新、热门推荐、用户信息、扫码登录、搜歌、豆瓣/热榜/天气/快递/IP 查询、免 key 的歌词封面也在这里。",
+                + "B站播放直链/番剧/专栏解析、UP主更新、热门推荐、用户信息、扫码登录、搜歌、豆瓣/热榜/天气/快递/IP 查询、免 key 的歌词封面、网页截图、文本转图片也在这里。",
             Explanation = "搜歌用 SearchMusic，发卡用 SendArkCard / SendShareCard；B站系列：BiliParse 解析链接（**播放直链、b23短链、专栏/番剧/直播间只有这里有**）、BiliUpdates 查UP主更新、BiliHotRecommend 查热门/推荐/相关、BiliUserInfo 查用户信息、BiliQrLogin 扫码登录（**登录态写本机 cookies.json，插件官方接口与第三方容灾共用，不再是第三方凭据池**）、BiliCookieRefresh 刷新登录态、BiliCookie 管理本机 Cookie；IpLookup 查IP归属。这些都要已配置第三方基地址和ApiKey。"
                 + "SendPlatformCard 给一个链接就按平台抓标题封面发卡（B站/抖音/快手/西瓜/腾讯视频/爱奇艺/优酷/YouTube/TikTok/小红书/微博/知乎/微信/Twitter/Instagram/Steam/GitHub 及任意网页）；"
                 + "ArkDouban 查豆瓣影视图书、ArkHotList 看热榜（抖音/百度/B站）、ArkWeather 查天气、ArkExpress 查快递。"
+                + "ArkWebShot 把网页截成图片发到QQ（fullPage 整页、width 视口宽度、format 格式）；ArkText2Img 把文本/Markdown/HTML 渲染成图片发到QQ（mode=md/html）。两个都免 key，给了 targetId 直接发群或私聊。"
                 + "ProbeBase 探测三个签名/搜索接口通不通，ProbeAll 列出基地址下发现的所有接口。"
                 + "另一批不要 key、不要配置的走公开接口：ArkLyric 取歌词（LRCLIB 与网易云官方）、ArkCover 找封面与试听（iTunes）、ArkLinkMeta 自己抓页面 meta 出卡片素材、ArkFreeProbe 体检这些源。"
                 + "发卡片前的素材可以先用它们备着，但签名与发送仍走第三方签名服务。"

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -168,6 +168,27 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
                 new("type", "类型", "group/private", "group"),
             ],
             v => Run(() => Module!.ArkWeather(Blank(v[0]), Long(v[1]), Blank(v[2])))),
+
+        new("图片", "网页截图", "把网页截成图片发到QQ",
+            [
+                new("url", "链接", "https://…"),
+                new("fullPage", "整页", "true/false", "true"),
+                new("width", "宽度", "默认1920"),
+                new("format", "格式", "png/jpeg", "png"),
+                new("targetId", "目标", "群号/QQ号"),
+                new("type", "类型", "group/private", "group"),
+            ],
+            v => Run(() => Module!.ArkWebShot(v[0], Long(v[4]), Blank(v[5]), Bool(v[1], true), Int(v[2]) ?? 0, Blank(v[3])))),
+
+        new("图片", "文本转图片", "Markdown/HTML 渲染成图片发到QQ",
+            [
+                new("text", "内容", "要渲染的文本/Markdown/HTML"),
+                new("mode", "模式", "md/html", "md"),
+                new("format", "格式", "png/jpeg", "png"),
+                new("targetId", "目标", "群号/QQ号"),
+                new("type", "类型", "group/private", "group"),
+            ],
+            v => Run(() => Module!.ArkText2Img(v[0], Long(v[3]), Blank(v[4]), Blank(v[1]), Blank(v[2])))),
     ];
 
     // ==================== B站扫码登录（本地画码） ====================
@@ -328,6 +349,8 @@ public sealed class ShareArkUI : ModuleUIBase<ShareArkModule, ShareArkConfig>
     static long? Long(string? value) => long.TryParse((value ?? "").Trim(), out long parsed) ? parsed : null;
 
     static int? Int(string? value) => int.TryParse((value ?? "").Trim(), out int parsed) ? parsed : null;
+
+    static bool Bool(string? value, bool fallback) => bool.TryParse((value ?? "").Trim(), out bool parsed) ? parsed : fallback;
 
     static long NeedLong(string? value, string label) => long.TryParse((value ?? "").Trim(), out long parsed)
         ? parsed

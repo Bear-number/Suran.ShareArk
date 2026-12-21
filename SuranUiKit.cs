@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -330,8 +330,18 @@ public static class SuranUiKit
             b.AddContent(i++, list.Count.ToString(CultureInfo.InvariantCulture) + " 项设置");
             b.CloseElement();
 
-            foreach (Field field in list)
+            List<Field> switches = list.Where(f => f.Prop.PropertyType == typeof(bool)).ToList();
+            foreach (Field field in list.Where(f => f.Prop.PropertyType != typeof(bool)))
                 BuildRow(ctx, b, ref i, config, field);
+
+            if (switches.Count > 0)
+            {
+                b.OpenElement(i++, "div");
+                b.AddAttribute(i++, "class", "su-switch-grid");
+                foreach (Field field in switches)
+                    BuildSwitch(ctx, b, ref i, config, field);
+                b.CloseElement();
+            }
 
             b.CloseElement();
         }
@@ -443,6 +453,43 @@ public static class SuranUiKit
         // 插件追加的按钮（比如「查看 / 填入内置提示词」）：跟着配置项渲染
         ctx.RowTail?.Invoke(b, i, field.Prop.Name);
 
+        b.CloseElement();
+    }
+
+    /// <summary>开关项单卡：标签 + 状态开关同一行，说明在下面，多列排布省滚动。</summary>
+    static void BuildSwitch(Ctx ctx, RenderTreeBuilder b, ref int i, object config, Field field)
+    {
+        bool current = SafeGet(field.Prop, config) is bool flag && flag;
+        b.OpenElement(i++, "div");
+        b.AddAttribute(i++, "class", "su-switch-item");
+        b.OpenElement(i++, "div");
+        b.AddAttribute(i++, "class", "su-switch-head");
+        b.OpenElement(i++, "label");
+        b.AddAttribute(i++, "class", "su-switch-label");
+        b.AddContent(i++, field.Label);
+        b.CloseElement();
+        b.OpenElement(i++, "label");
+        b.AddAttribute(i++, "class", "br-toggle");
+        b.OpenElement(i++, "input");
+        b.AddAttribute(i++, "type", "checkbox");
+        if (current)
+            b.AddAttribute(i++, "checked", true);
+        b.AddAttribute(i++, "onchange", EventCallback.Factory.Create<ChangeEventArgs>(ctx.Host,
+            (ChangeEventArgs e) => Commit(ctx, config, field.Prop, e.Value is bool next && next)));
+        b.CloseElement();
+        b.OpenElement(i++, "span");
+        b.AddContent(i++, current ? "开" : "关");
+        b.CloseElement();
+        b.CloseElement();
+        b.CloseElement();
+        if (field.Hint.Length > 0)
+        {
+            b.OpenElement(i++, "p");
+            b.AddAttribute(i++, "class", "br-note");
+            b.AddAttribute(i++, "style", "margin:4px 0 0;font-size:10.5px;line-height:1.45;");
+            b.AddContent(i++, field.Hint);
+            b.CloseElement();
+        }
         b.CloseElement();
     }
 
@@ -706,6 +753,11 @@ public static class SuranUiKit
         .su-quick-input:focus{outline:none;border-color:var(--br-accent);}
         @media (max-width:720px){.su-quick-row{grid-template-columns:1fr;}}
         .br-page .br-panel .br-field + .br-field{margin-top:10px;}
+        .su-switch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px;}
+        .su-switch-item{padding:8px 10px;border-radius:10px;background:var(--br-field);border:1px solid var(--br-line-soft);min-width:0;}
+        .su-switch-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+        .su-switch-label{font-size:12px;font-weight:600;color:var(--br-ink);line-height:1.35;}
+        .su-switch-item .br-toggle{flex:0 0 auto;}
         .br-page .br-kicker{text-transform:none;}
         .br-page .br-panel-title{font-size:15px;}
         /* 紧凑模式也显示票根，和 EgoBrowser / QQ 工作台一致 */
